@@ -36,6 +36,7 @@ class VehicleServiceTests(unittest.TestCase):
             self.assertEqual(res.status_code, 200, f"Failed on {path}")
             self.assertIn(expected, res.data)
             self.assertIn(b"id=\"theme-toggle\"", res.data)
+            self.assertIn(b"id=\"menu-toggle\"", res.data)
             self.assertIn(b"Service Support", res.data)
 
     def test_service_cost_estimator(self):

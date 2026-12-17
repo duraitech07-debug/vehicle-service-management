@@ -788,8 +788,44 @@ function initThemeToggle() {
   });
 }
 
+function initMobileMenu() {
+  const menuBtn = document.getElementById("menu-toggle");
+  const navLinks = document.getElementById("primary-nav");
+  if (!menuBtn || !navLinks) return;
+
+  function setMenuOpen(isOpen) {
+    navLinks.classList.toggle("open", isOpen);
+    menuBtn.classList.toggle("open", isOpen);
+    menuBtn.setAttribute("aria-expanded", isOpen ? "true" : "false");
+  }
+
+  menuBtn.addEventListener("click", (e) => {
+    e.stopPropagation();
+    setMenuOpen(!navLinks.classList.contains("open"));
+  });
+
+  navLinks.querySelectorAll("a").forEach((link) => {
+    link.addEventListener("click", () => setMenuOpen(false));
+  });
+
+  document.addEventListener("click", (e) => {
+    if (!navLinks.contains(e.target) && !menuBtn.contains(e.target)) {
+      setMenuOpen(false);
+    }
+  });
+
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape") setMenuOpen(false);
+  });
+
+  window.addEventListener("resize", () => {
+    if (window.innerWidth > 1024) setMenuOpen(false);
+  });
+}
+
 document.addEventListener("DOMContentLoaded", () => {
   initThemeToggle();
+  initMobileMenu();
 
   const closeBtn = document.getElementById("close-modal");
   if (closeBtn) closeBtn.addEventListener("click", closeModal);

@@ -52,6 +52,7 @@ body {
   display: flex;
   flex-direction: column;
   min-height: 100vh;
+  overflow-x: clip;
   transition: background 0.2s ease, color 0.2s ease;
 }
 
@@ -141,6 +142,45 @@ main {
   display: flex;
   align-items: center;
   gap: 10px;
+}
+
+.mobile-only-nav {
+  display: none;
+}
+
+.hamburger-btn {
+  display: none;
+  flex-direction: column;
+  justify-content: center;
+  gap: 5px;
+  width: 40px;
+  height: 40px;
+  padding: 8px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--surface-alt);
+  cursor: pointer;
+}
+
+.hamburger-btn span {
+  display: block;
+  width: 100%;
+  height: 2.5px;
+  background: var(--text);
+  border-radius: 2px;
+  transition: transform 0.2s ease, opacity 0.2s ease;
+}
+
+.hamburger-btn.open span:nth-child(1) {
+  transform: translateY(7.5px) rotate(45deg);
+}
+
+.hamburger-btn.open span:nth-child(2) {
+  opacity: 0;
+}
+
+.hamburger-btn.open span:nth-child(3) {
+  transform: translateY(-7.5px) rotate(-45deg);
 }
 
 .theme-toggle {
@@ -1169,22 +1209,141 @@ td input[type="number"] {
   padding: 4px 0;
 }
 
-@media (max-width: 960px) {
-  .hero-inner,
-  .calc-split,
-  .booking-cols,
-  .split-layout,
-  .two-col,
-  .inline-two,
-  .inline-three,
-  .guide-grid,
-  .addon-checks,
-  .footer-grid {
-    grid-template-columns: 1fr;
+/* Tablet & Small Laptop Breakpoint */
+@media (max-width: 1024px) {
+  .navbar-inner {
+    position: relative;
+  }
+
+  .hamburger-btn {
+    display: inline-flex;
   }
 
   .nav-links {
     display: none;
+    position: absolute;
+    top: 100%;
+    left: 0;
+    right: 0;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0;
+    background: var(--card-bg);
+    border-top: 1px solid var(--border);
+    border-bottom: 2px solid var(--red);
+    box-shadow: 0 12px 24px rgba(0, 0, 0, 0.14);
+    padding: 8px 16px 14px;
+    z-index: 45;
+  }
+
+  .nav-links.open {
+    display: flex;
+  }
+
+  .nav-links a {
+    padding: 11px 6px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .nav-links a:last-child {
+    border-bottom: none;
+  }
+
+  .mobile-only-nav {
+    display: block;
+    color: var(--red) !important;
+    font-weight: 700;
+  }
+
+  .footer-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+/* Tablet Portrait & Split Panels */
+@media (max-width: 900px) {
+  .hero-inner,
+  .calc-split,
+  .booking-cols,
+  .split-layout,
+  .two-col {
+    grid-template-columns: 1fr;
+  }
+
+  .hero {
+    padding: 34px 0;
+  }
+}
+
+/* Mobile Phones */
+@media (max-width: 600px) {
+  .container {
+    padding: 0 14px;
+  }
+
+  .nav-book-btn {
+    display: none;
+  }
+
+  .theme-toggle {
+    padding: 6px 10px;
+    font-size: 0.74rem;
+  }
+
+  .hero h1 {
+    font-size: clamp(1.4rem, 6vw, 1.8rem);
+  }
+
+  .hero-actions,
+  .quick-links-row,
+  .toolbar,
+  .toolbar-right,
+  .footer-bottom {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .hero-actions a,
+  .quick-links-row a,
+  .toolbar-right a {
+    text-align: center;
+  }
+
+  .stats-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+
+  .inline-two,
+  .inline-three,
+  .guide-grid,
+  .addon-checks,
+  .products-grid,
+  .rsa-grid,
+  .footer-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .search-input {
+    width: 100%;
+    min-width: 0;
+  }
+
+  .care-slider {
+    gap: 8px;
+  }
+
+  .slider-arrow {
+    width: 34px;
+    height: 34px;
+    font-size: 1.3rem;
+  }
+
+  .care-slide-card {
+    padding: 16px;
+  }
+
+  .section {
+    padding: 28px 0;
   }
 }
 

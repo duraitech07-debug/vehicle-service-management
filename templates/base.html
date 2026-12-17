@@ -25,18 +25,24 @@
         </span>
       </a>
 
-      <nav class="nav-links" aria-label="Primary Navigation">
+      <nav id="primary-nav" class="nav-links" aria-label="Primary Navigation">
         <a href="{{ url_for('home_page') }}" class="{% if active_page == 'home' %}active-nav{% endif %}">Home</a>
         <a href="{{ url_for('products_page') }}" class="{% if active_page == 'products' %}active-nav{% endif %}">Service Products</a>
         <a href="{{ url_for('calculator_page') }}" class="{% if active_page == 'calculator' %}active-nav{% endif %}">Cost Calculator</a>
         <a href="{{ url_for('workshop_page') }}" class="{% if active_page == 'workshop' %}active-nav{% endif %}">Workshop</a>
         <a href="{{ url_for('maintenance_page') }}" class="{% if active_page == 'maintenance' %}active-nav{% endif %}">Maintenance</a>
         <a href="{{ url_for('customers_page') }}" class="{% if active_page == 'customers' %}active-nav{% endif %}">Customers</a>
+        <a href="{{ url_for('book_page') }}" class="mobile-only-nav {% if active_page == 'book' %}active-nav{% endif %}">Book A Service</a>
       </nav>
 
       <div class="nav-actions">
         <button type="button" id="theme-toggle" class="theme-toggle" aria-label="Toggle dark and light mode">Dark Mode</button>
-        <a href="{{ url_for('book_page') }}" class="btn-outline-red {% if active_page == 'book' %}active-cta{% endif %}">BOOK A SERVICE</a>
+        <a href="{{ url_for('book_page') }}" class="btn-outline-red nav-book-btn {% if active_page == 'book' %}active-cta{% endif %}">BOOK A SERVICE</a>
+        <button type="button" id="menu-toggle" class="hamburger-btn" aria-label="Toggle navigation menu" aria-expanded="false" aria-controls="primary-nav">
+          <span></span>
+          <span></span>
+          <span></span>
+        </button>
       </div>
     </div>
   </header>
