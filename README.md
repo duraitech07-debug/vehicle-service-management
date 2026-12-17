@@ -56,19 +56,3 @@ Then open `http://127.0.0.1:5000` in your browser.
 ```bash
 python -m unittest discover -s tests -v
 ```
-
-## Version Control & Pushing to GitHub
-The local repository is already initialized on `main` with `.gitignore` and `.gitattributes` configured so temporary databases and cache files are not committed.
-
-To save future edits locally:
-```bash
-git status
-git add .
-git commit -m "Describe your change"
-```
-
-To publish to a new GitHub repository later:
-```bash
-git remote add origin https://github.com/<your-username>/<repo-name>.git
-git push -u origin main
-```
