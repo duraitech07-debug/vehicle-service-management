@@ -1,4 +1,13 @@
+/* =========================================================
+   EASY CUSTOMIZATION: FONTS, SIZES, COLORS & THEME
+   Edit the CSS variables below to change fonts, sizes,
+   and light/dark palette across every page in the portal.
+   ========================================================= */
 :root {
+  --font-main: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
+  --font-size-body: 16px;
+  --font-size-hero: 2rem;
+  --font-size-heading: 1.45rem;
   --bg: #ffffff;
   --card-bg: #ffffff;
   --surface-alt: #f5f5f5;
@@ -35,7 +44,8 @@
 
 body {
   margin: 0;
-  font-family: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
+  font-family: var(--font-main);
+  font-size: var(--font-size-body);
   background: var(--bg);
   color: var(--text);
   line-height: 1.5;
@@ -275,7 +285,7 @@ main {
 
 .hero h1 {
   margin: 0 0 10px;
-  font-size: 2rem;
+  font-size: var(--font-size-hero);
   line-height: 1.2;
 }
 
@@ -330,7 +340,7 @@ main {
 
 .section-heading h2 {
   margin: 0;
-  font-size: 1.45rem;
+  font-size: var(--font-size-heading);
   font-weight: 700;
 }
 

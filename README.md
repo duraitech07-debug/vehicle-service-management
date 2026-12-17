@@ -14,11 +14,14 @@ A multi-page web application for managing **vehicle service records**, **mainten
 ## Project Structure
 ```text
 vehicle-service-management/
+├── config.py                # Brand name, contact info, hours, and footer text
 ├── app.py                   # Flask page routes and REST API endpoints
 ├── db.py                    # SQLite schema, sample data, and cost calculation helpers
 ├── requirements.txt         # Python dependency (Flask)
+├── .gitignore               # Ignores local DB, __pycache__, and .venv files
+├── .gitattributes           # Normalizes line endings across Windows/Linux
 ├── templates/
-│   ├── base.html            # Shared navbar, modal, and footer layout
+│   ├── base.html            # Shared navbar, dark/light toggle, modal, and footer
 │   ├── home.html            # Home overview page (/)
 │   ├── products.html        # Service products & car care (/products)
 │   ├── calculator.html      # Maintenance guide & estimator (/calculator)
@@ -27,11 +30,20 @@ vehicle-service-management/
 │   ├── maintenance.html     # Maintenance tracker (/maintenance)
 │   └── customers.html       # Customers & vehicles directory (/customers)
 ├── static/
-│   ├── styles.css           # Shared styling and print receipt styles
-│   └── app.js               # Page-specific DOM logic and API calls
+│   ├── styles.css           # Easy top-level font/color variables + responsive styles
+│   └── app.js               # Page-specific DOM logic, theme toggle, and API calls
 └── tests/
     └── test_app.py          # Automated unittest suite
 ```
+
+## Quick Customization Guide
+| What you want to change | File to edit | Notes |
+| --- | --- | --- |
+| **Fonts, font sizes, light/dark colors** | `static/styles.css` | Edit `--font-main`, `--font-size-body`, `--font-size-hero`, `--red`, `--navy` at the top of the file |
+| **Brand name, helpline, email, hours** | `config.py` | Updates navbar, hero badge, and footer across all pages automatically |
+| **Service pricing & starter sample data** | `db.py` | Edit `BASE_SERVICE_PRICES`, `VALUE_ADDED_CARE`, or `seed_sample_data()` |
+| **Page layout or headings** | `templates/*.html` | Edit individual page templates or shared `templates/base.html` |
+| **API routes & validation** | `app.py` | Edit REST endpoints (`/api/book-service`, `/api/services`, etc.) |
 
 ## Setup & Running Locally
 ```bash
@@ -43,4 +55,20 @@ Then open `http://127.0.0.1:5000` in your browser.
 ## Running Tests
 ```bash
 python -m unittest discover -s tests -v
+```
+
+## Version Control & Pushing to GitHub
+The local repository is already initialized on `main` with `.gitignore` and `.gitattributes` configured so temporary databases and cache files are not committed.
+
+To save future edits locally:
+```bash
+git status
+git add .
+git commit -m "Describe your change"
+```
+
+To publish to a new GitHub repository later:
+```bash
+git remote add origin https://github.com/<your-username>/<repo-name>.git
+git push -u origin main
 ```

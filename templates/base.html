@@ -18,10 +18,10 @@
   <header class="navbar">
     <div class="container navbar-inner">
       <a href="{{ url_for('home_page') }}" class="brand">
-        <span class="brand-mark" aria-hidden="true">V</span>
+        <span class="brand-mark" aria-hidden="true">{{ site.brand_name[0] }}</span>
         <span class="brand-text">
-          <strong>AutoPro</strong>
-          <small>Vehicle Service Portal</small>
+          <strong>{{ site.brand_name }}</strong>
+          <small>{{ site.portal_subtitle }}</small>
         </span>
       </a>
 
@@ -52,16 +52,16 @@
       <div class="footer-grid">
         <div class="footer-brand-col">
           <div class="footer-logo">
-            <span class="brand-mark" aria-hidden="true">V</span>
+            <span class="brand-mark" aria-hidden="true">{{ site.brand_name[0] }}</span>
             <div>
-              <strong>AutoPro ProCARE</strong>
-              <small>Vehicle Service Management System</small>
+              <strong>{{ site.footer_title }}</strong>
+              <small>{{ site.footer_subtitle }}</small>
             </div>
           </div>
           <p class="footer-note">
             Streamlined vehicle service booking, transparent periodic maintenance estimation, and live workshop tracking.
           </p>
-          <p class="footer-hours">Workshop Hours: Mon &ndash; Sat, 9:00 AM &ndash; 6:30 PM</p>
+          <p class="footer-hours">Workshop Hours: {{ site.hours }}</p>
         </div>
 
         <div class="footer-col">
@@ -86,16 +86,16 @@
         <div class="footer-col">
           <h4>Service Support</h4>
           <ul class="footer-contact">
-            <li>Helpline: 1800-103-4500</li>
-            <li>Email: care@autopro-service.local</li>
-            <li>Location: Theni Main Workshop, TN</li>
+            <li>Helpline: {{ site.helpline }}</li>
+            <li>Email: {{ site.email }}</li>
+            <li>Location: {{ site.location }}</li>
           </ul>
           <a href="{{ url_for('book_page') }}" class="btn-pill-red footer-cta">SCHEDULE VISIT</a>
         </div>
       </div>
 
       <div class="footer-bottom">
-        <span>&copy; 2026 AutoPro Vehicle Service Management System</span>
+        <span>&copy; {{ site.copyright_year }} {{ site.brand_name }} {{ site.footer_subtitle }}</span>
         <span class="footer-disclaimer">Estimates are indicative; final charges depend on workshop inspection.</span>
         <a href="#page-top" class="back-to-top">Back to Top &uarr;</a>
       </div>

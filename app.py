@@ -5,6 +5,7 @@ import os
 import sqlite3
 from flask import Flask, jsonify, render_template, request
 
+from config import SITE_CONFIG
 from db import (
     DEFAULT_DB_PATH,
     SERVICE_STATUSES,
@@ -21,6 +22,10 @@ def create_app(db_path=None, seed=True):
     app = Flask(__name__)
     app.config["DB_PATH"] = db_path or os.environ.get("VSMS_DB_PATH", DEFAULT_DB_PATH)
     init_db(app.config["DB_PATH"], seed=seed)
+
+    @app.context_processor
+    def inject_site_config():
+        return {"site": SITE_CONFIG}
 
     def db():
         return get_connection(app.config["DB_PATH"])
