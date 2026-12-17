@@ -1,0 +1,294 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Vehicle Service Management System</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='styles.css') }}">
+</head>
+<body>
+  <header class="topbar">
+    <div class="container topbar-inner">
+      <div>
+        <h1>Vehicle Service Management System</h1>
+        <p class="subtitle">Service Records, Maintenance Tracking &amp; Customer Information</p>
+      </div>
+      <div class="topbar-badge">Workshop Portal</div>
+    </div>
+  </header>
+
+  <main class="container">
+    <div id="toast" class="toast hidden" role="status"></div>
+
+    <!-- Summary Cards -->
+    <section class="stats-grid" aria-label="Workshop Summary">
+      <div class="stat-card">
+        <span class="stat-label">Total Customers</span>
+        <strong id="stat-customers" class="stat-value">0</strong>
+      </div>
+      <div class="stat-card">
+        <span class="stat-label">Registered Vehicles</span>
+        <strong id="stat-vehicles" class="stat-value">0</strong>
+      </div>
+      <div class="stat-card">
+        <span class="stat-label">Active Service Jobs</span>
+        <strong id="stat-active" class="stat-value">0</strong>
+      </div>
+      <div class="stat-card">
+        <span class="stat-label">Maintenance Due</span>
+        <strong id="stat-due" class="stat-value warning-text">0</strong>
+      </div>
+      <div class="stat-card">
+        <span class="stat-label">Completed Revenue</span>
+        <strong id="stat-revenue" class="stat-value">₹0</strong>
+      </div>
+    </section>
+
+    <!-- Status Pipeline Bar -->
+    <section class="panel pipeline-panel">
+      <div class="pipeline-header">
+        <h2>Service Workflow Breakdown</h2>
+        <span class="muted">Pending &rarr; In Progress &rarr; Completed &rarr; Delivered</span>
+      </div>
+      <div id="status-breakdown" class="pipeline-bars"></div>
+    </section>
+
+    <!-- Navigation Tabs -->
+    <nav class="tabs" aria-label="Main Navigation">
+      <button class="tab-btn active" data-tab="services-tab">Service Records</button>
+      <button class="tab-btn" data-tab="new-service-tab">+ New Service Job</button>
+      <button class="tab-btn" data-tab="maintenance-tab">Maintenance Tracking</button>
+      <button class="tab-btn" data-tab="customers-tab">Customers &amp; Vehicles</button>
+    </nav>
+
+    <!-- Tab 1: Service Records -->
+    <section id="services-tab" class="tab-content active">
+      <div class="panel">
+        <div class="toolbar">
+          <div class="filter-pills" id="status-filters">
+            <button class="pill active" data-status="All">All</button>
+            <button class="pill" data-status="Pending">Pending</button>
+            <button class="pill" data-status="In Progress">In Progress</button>
+            <button class="pill" data-status="Completed">Completed</button>
+            <button class="pill" data-status="Delivered">Delivered</button>
+          </div>
+          <input type="search" id="service-search" class="search-input" placeholder="Search job code, plate no, customer...">
+        </div>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Job ID</th>
+                <th>Vehicle &amp; Customer</th>
+                <th>Service Details</th>
+                <th>Mechanic</th>
+                <th>Cost (Est / Final)</th>
+                <th>Status</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody id="services-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- Tab 2: New Service Job -->
+    <section id="new-service-tab" class="tab-content">
+      <div class="panel form-panel">
+        <h2>Create New Service Record</h2>
+        <form id="new-service-form" class="grid-form">
+          <div class="form-group">
+            <label for="svc-vehicle">Select Vehicle *</label>
+            <select id="svc-vehicle" required></select>
+          </div>
+          <div class="form-group">
+            <label for="svc-type">Service Type *</label>
+            <select id="svc-type" required>
+              <option value="Periodic Maintenance">Periodic Maintenance</option>
+              <option value="General Service">General Service</option>
+              <option value="Brake &amp; Clutch Repair">Brake &amp; Clutch Repair</option>
+              <option value="Engine Diagnostics">Engine Diagnostics</option>
+              <option value="AC Service">AC Service</option>
+              <option value="Wheel Alignment">Wheel Alignment</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="svc-mechanic">Assigned Mechanic</label>
+            <input type="text" id="svc-mechanic" placeholder="e.g. Suresh">
+          </div>
+          <div class="form-group">
+            <label for="svc-est-cost">Estimated Cost (₹)</label>
+            <input type="number" id="svc-est-cost" min="0" step="50" value="0">
+          </div>
+          <div class="form-group full-width">
+            <label for="svc-issue">Issue / Service Description *</label>
+            <textarea id="svc-issue" rows="3" required placeholder="Describe reported issue or requested service tasks..."></textarea>
+          </div>
+          <div class="form-group full-width">
+            <label for="svc-notes">Technician Notes</label>
+            <input type="text" id="svc-notes" placeholder="Optional intake remarks">
+          </div>
+          <div class="form-actions full-width">
+            <button type="submit" class="btn btn-primary">Create Service Job</button>
+          </div>
+        </form>
+      </div>
+    </section>
+
+    <!-- Tab 3: Maintenance Tracking -->
+    <section id="maintenance-tab" class="tab-content">
+      <div class="split-layout">
+        <div class="panel">
+          <h2>Upcoming &amp; Overdue Maintenance</h2>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Vehicle</th>
+                  <th>Maintenance Task</th>
+                  <th>Due Date / KM</th>
+                  <th>Status</th>
+                  <th>Actions</th>
+                </tr>
+              </thead>
+              <tbody id="maintenance-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="panel">
+          <h2>Schedule Maintenance</h2>
+          <form id="maintenance-form" class="stack-form">
+            <div class="form-group">
+              <label for="maint-vehicle">Vehicle *</label>
+              <select id="maint-vehicle" required></select>
+            </div>
+            <div class="form-group">
+              <label for="maint-task">Task Name *</label>
+              <input type="text" id="maint-task" required placeholder="e.g. Engine Oil Change">
+            </div>
+            <div class="form-group">
+              <label for="maint-date">Due Date *</label>
+              <input type="date" id="maint-date" required>
+            </div>
+            <div class="form-group">
+              <label for="maint-km">Due Odometer (km)</label>
+              <input type="number" id="maint-km" min="0" step="100" value="0">
+            </div>
+            <div class="form-group">
+              <label for="maint-notes">Notes</label>
+              <input type="text" id="maint-notes" placeholder="Optional reminder note">
+            </div>
+            <button type="submit" class="btn btn-primary">Add Schedule</button>
+          </form>
+        </div>
+      </div>
+    </section>
+
+    <!-- Tab 4: Customers & Vehicles -->
+    <section id="customers-tab" class="tab-content">
+      <div class="two-col">
+        <div class="panel">
+          <h2>Add Customer</h2>
+          <form id="customer-form" class="stack-form">
+            <div class="form-group">
+              <label for="cust-name">Full Name *</label>
+              <input type="text" id="cust-name" required placeholder="Customer full name">
+            </div>
+            <div class="form-group">
+              <label for="cust-phone">Phone Number *</label>
+              <input type="text" id="cust-phone" required placeholder="+91 98765 43210">
+            </div>
+            <div class="form-group">
+              <label for="cust-email">Email</label>
+              <input type="email" id="cust-email" placeholder="customer@example.com">
+            </div>
+            <div class="form-group">
+              <label for="cust-address">Address</label>
+              <input type="text" id="cust-address" placeholder="City / Area">
+            </div>
+            <button type="submit" class="btn btn-primary">Save Customer</button>
+          </form>
+        </div>
+
+        <div class="panel">
+          <h2>Register Vehicle</h2>
+          <form id="vehicle-form" class="stack-form">
+            <div class="form-group">
+              <label for="veh-customer">Owner *</label>
+              <select id="veh-customer" required></select>
+            </div>
+            <div class="form-group">
+              <label for="veh-reg">Registration Number *</label>
+              <input type="text" id="veh-reg" required placeholder="TN60AB1234">
+            </div>
+            <div class="inline-two">
+              <div class="form-group">
+                <label for="veh-make">Make *</label>
+                <input type="text" id="veh-make" required placeholder="Hyundai">
+              </div>
+              <div class="form-group">
+                <label for="veh-model">Model *</label>
+                <input type="text" id="veh-model" required placeholder="i20">
+              </div>
+            </div>
+            <div class="inline-three">
+              <div class="form-group">
+                <label for="veh-year">Year</label>
+                <input type="number" id="veh-year" min="1990" max="2030" value="2023">
+              </div>
+              <div class="form-group">
+                <label for="veh-type">Type</label>
+                <select id="veh-type">
+                  <option value="Car">Car</option>
+                  <option value="Motorcycle">Motorcycle</option>
+                  <option value="SUV">SUV</option>
+                  <option value="Commercial">Commercial</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label for="veh-km">Odometer (km)</label>
+                <input type="number" id="veh-km" min="0" value="0">
+              </div>
+            </div>
+            <button type="submit" class="btn btn-primary">Register Vehicle</button>
+          </form>
+        </div>
+      </div>
+
+      <div class="panel">
+        <h2>Registered Vehicles &amp; Owner Information</h2>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Plate No</th>
+                <th>Vehicle</th>
+                <th>Owner &amp; Phone</th>
+                <th>Odometer (km)</th>
+                <th>History</th>
+              </tr>
+            </thead>
+            <tbody id="vehicles-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Edit / Print Service Modal -->
+  <div id="service-modal" class="modal hidden" role="dialog" aria-modal="true">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3 id="modal-title">Service Record</h3>
+        <button id="close-modal" class="btn-icon" aria-label="Close">&times;</button>
+      </div>
+      <div id="modal-body"></div>
+    </div>
+  </div>
+
+  <script src="{{ url_for('static', filename='app.js') }}"></script>
+</body>
+</html>
