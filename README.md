@@ -1,17 +1,37 @@
 # Vehicle Service Management System
 
-A clean, structured web application for managing **vehicle service records**, **maintenance tracking**, **service cost estimation**, **online service booking**, and **customer service information** using **Python (Flask + SQLite)**, **HTML**, **CSS**, and **JavaScript**.
+A multi-page web application for managing **vehicle service records**, **maintenance tracking**, **service cost estimation**, **online service booking**, and **customer service information** using **Python (Flask + SQLite)**, **HTML**, **CSS**, and **JavaScript**.
 
-## Features
-- **Service Products & Protection Showcase:** Overview cards for Extended Warranty, Roadside Assistance (RSA Basic & RSA Plus plans), and an interactive Value-Added Car Care carousel.
-- **Periodic Maintenance & Cost Calculator:** Standard replacement/inspection guides plus an interactive cost estimator calculating parts, labor, and optional add-on care charges.
-- **Book A Service:** Online service booking flow that automatically creates/matches customer and vehicle records and adds a live job card to the workshop queue.
-- **Workshop Operations & Records:** Real-time dashboard metrics, workflow progression (`Pending → In Progress → Completed → Delivered`), edit modal, print-ready receipt, odometer-aware maintenance tracking, and vehicle service history.
+## Pages & Routes
+- `/` — **Home:** ProCARE service hero, quick product links, and live workshop summary.
+- `/products` — **Service Products:** Extended & Anytime Warranty tabs, Roadside Assistance (RSA) plans, and Value-Added Car Care carousel.
+- `/calculator` — **Cost Calculator:** Periodic maintenance guide and interactive cost estimator that passes estimates directly to `/book`.
+- `/book` — **Book A Service:** Online appointment booking page that creates/matches customer & vehicle records and adds a live job card.
+- `/workshop` — **Workshop Records:** Searchable job table, status workflow progression (`Pending → In Progress → Completed → Delivered`), edit modal, and printable receipts.
+- `/maintenance` — **Maintenance Tracking:** Schedule tasks and monitor `Scheduled`, `Due Soon`, `Overdue`, and `Completed` items.
+- `/customers` — **Customers & Vehicles:** Add customers, register vehicles, update odometer readings, and view per-vehicle service history.
 
-## Tech Stack
-- **Backend:** Python 3, Flask, SQLite (`sqlite3`)
-- **Frontend:** HTML5, CSS3, Vanilla JavaScript (`fetch` API)
-- **Version Control:** Git
+## Project Structure
+```text
+vehicle-service-management/
+├── app.py                   # Flask page routes and REST API endpoints
+├── db.py                    # SQLite schema, sample data, and cost calculation helpers
+├── requirements.txt         # Python dependency (Flask)
+├── templates/
+│   ├── base.html            # Shared navbar, modal, and footer layout
+│   ├── home.html            # Home overview page (/)
+│   ├── products.html        # Service products & car care (/products)
+│   ├── calculator.html      # Maintenance guide & estimator (/calculator)
+│   ├── book.html            # Online service booking (/book)
+│   ├── workshop.html        # Service records & workflow (/workshop)
+│   ├── maintenance.html     # Maintenance tracker (/maintenance)
+│   └── customers.html       # Customers & vehicles directory (/customers)
+├── static/
+│   ├── styles.css           # Shared styling and print receipt styles
+│   └── app.js               # Page-specific DOM logic and API calls
+└── tests/
+    └── test_app.py          # Automated unittest suite
+```
 
 ## Setup & Running Locally
 ```bash

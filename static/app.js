@@ -80,6 +80,7 @@ function escapeHtml(value) {
 
 function showToast(message, isError = false) {
   const toast = document.getElementById("toast");
+  if (!toast) return;
   toast.textContent = message;
   toast.className = isError ? "toast error" : "toast";
   setTimeout(() => {
@@ -113,76 +114,20 @@ function statusBadgeClass(status) {
   return map[status] || "badge-scheduled";
 }
 
-function renderWarrantyTab(key) {
-  const items = WARRANTY_PLANS[key] || WARRANTY_PLANS.extended;
-  document.getElementById("warranty-cards").innerHTML = items
-    .map(
-      (item) => `
-      <div class="medallion">
-        <strong>${escapeHtml(item.title)}</strong>
-        <span>${escapeHtml(item.desc)}</span>
-      </div>
-    `
-    )
-    .join("");
+function showModal(title, html) {
+  document.getElementById("modal-title").textContent = title;
+  document.getElementById("modal-body").innerHTML = html;
+  document.getElementById("service-modal").classList.remove("hidden");
 }
 
-function renderMaintGuide(key) {
-  const items = MAINT_GUIDES[key] || MAINT_GUIDES.replacement;
-  document.getElementById("maint-guide-grid").innerHTML = items
-    .map(
-      (item) => `
-      <div class="guide-item">
-        <strong>${escapeHtml(item.name)}</strong>
-        <span>${escapeHtml(item.detail)}</span>
-      </div>
-    `
-    )
-    .join("");
+function closeModal() {
+  document.getElementById("service-modal").classList.add("hidden");
 }
 
-function renderCareSlide() {
-  const slide = CARE_SLIDES[careIndex];
-  document.getElementById("care-counter").textContent = `${careIndex + 1} of ${CARE_SLIDES.length}`;
-  document.getElementById("care-title").textContent = slide.title;
-  document.getElementById("care-desc").textContent = slide.desc;
-  document.getElementById("care-price").textContent = `Starts at ₹${slide.price.toLocaleString("en-IN")}`;
-}
+// --- Shared Dashboard Stats (Home & Workshop pages) ---
 
-function selectCareAddon(addonName) {
-  const checkbox = Array.from(document.querySelectorAll(".est-addon")).find(
-    (cb) => cb.value === addonName
-  );
-  if (checkbox) {
-    checkbox.checked = true;
-  }
-  document.getElementById("maintenance-calculator").scrollIntoView({ behavior: "smooth" });
-  showToast(`Added ${addonName} to service estimate`);
-}
-
-async function runCostEstimate() {
-  const addons = Array.from(document.querySelectorAll(".est-addon:checked")).map((cb) => cb.value);
-  const payload = {
-    vehicle_type: document.getElementById("est-vehicle-type").value,
-    fuel_type: document.getElementById("est-fuel-type").value,
-    service_type: document.getElementById("est-service-type").value,
-    addons,
-  };
-  const res = await apiRequest("/api/estimate", {
-    method: "POST",
-    body: JSON.stringify(payload),
-  });
-  lastEstimate = { ...res, addons };
-
-  document.getElementById("res-parts").textContent = `₹${res.parts_cost.toLocaleString("en-IN")}`;
-  document.getElementById("res-labor").textContent = `₹${res.labor_cost.toLocaleString("en-IN")}`;
-  document.getElementById("res-addons").textContent = `₹${res.addon_total.toLocaleString("en-IN")}`;
-  document.getElementById("res-total").textContent = `₹${res.total_estimate.toLocaleString("en-IN")}`;
-  document.getElementById("res-checklist").textContent = `Includes: ${res.included_items.join(", ")}`;
-  document.getElementById("estimate-result").classList.remove("hidden");
-}
-
-async function loadDashboard() {
+async function loadDashboardStats() {
+  if (!document.getElementById("stat-customers")) return;
   const data = await apiRequest("/api/dashboard");
   document.getElementById("stat-customers").textContent = data.total_customers;
   document.getElementById("stat-vehicles").textContent = data.total_vehicles;
@@ -190,72 +135,232 @@ async function loadDashboard() {
   document.getElementById("stat-due").textContent = data.due_maintenance;
   document.getElementById("stat-revenue").textContent = `₹${Number(data.total_revenue).toLocaleString("en-IN")}`;
 
-  const order = ["Pending", "In Progress", "Completed", "Delivered"];
-  const breakdown = data.status_breakdown || {};
-  const totalJobs = order.reduce((sum, key) => sum + (breakdown[key] || 0), 0) || 1;
-  document.getElementById("status-breakdown").innerHTML = order
-    .map((status) => {
-      const count = breakdown[status] || 0;
-      const pct = Math.round((count / totalJobs) * 100);
-      return `
-        <div class="pipeline-item">
-          <div class="pipeline-item-top">
-            <strong>${escapeHtml(status)}</strong>
-            <span>${count} (${pct}%)</span>
+  const breakdownEl = document.getElementById("status-breakdown");
+  if (breakdownEl) {
+    const order = ["Pending", "In Progress", "Completed", "Delivered"];
+    const breakdown = data.status_breakdown || {};
+    const totalJobs = order.reduce((sum, key) => sum + (breakdown[key] || 0), 0) || 1;
+    breakdownEl.innerHTML = order
+      .map((status) => {
+        const count = breakdown[status] || 0;
+        const pct = Math.round((count / totalJobs) * 100);
+        return `
+          <div class="pipeline-item">
+            <div class="pipeline-item-top">
+              <strong>${escapeHtml(status)}</strong>
+              <span>${count} (${pct}%)</span>
+            </div>
+            <div class="progress-track">
+              <div class="progress-fill" style="width: ${pct}%"></div>
+            </div>
           </div>
-          <div class="progress-track">
-            <div class="progress-fill" style="width: ${pct}%"></div>
-          </div>
-        </div>
-      `;
-    })
-    .join("");
+        `;
+      })
+      .join("");
+  }
 }
 
-async function loadCustomersAndVehicles() {
-  const [customers, vehicles] = await Promise.all([
-    apiRequest("/api/customers"),
-    apiRequest("/api/vehicles"),
-  ]);
-  cachedVehicles = vehicles;
+// --- Products Page (/products) ---
 
-  document.getElementById("veh-customer").innerHTML =
-    customers
-      .map((c) => `<option value="${c.id}">${escapeHtml(c.full_name)} (${escapeHtml(c.phone)})</option>`)
-      .join("") || '<option value="">Add a customer first</option>';
+function initProductsPage() {
+  const warrantyGrid = document.getElementById("warranty-cards");
+  if (!warrantyGrid) return;
 
-  document.getElementById("maint-vehicle").innerHTML =
-    vehicles
-      .map((v) => `<option value="${v.id}">${escapeHtml(v.registration_number)} - ${escapeHtml(v.make)} ${escapeHtml(v.model)}</option>`)
-      .join("") || '<option value="">Register a vehicle first</option>';
-
-  const tbody = document.getElementById("vehicles-tbody");
-  if (vehicles.length === 0) {
-    tbody.innerHTML = '<tr><td colspan="5" class="muted">No vehicles registered yet.</td></tr>';
-    return;
+  function renderWarrantyTab(key) {
+    const items = WARRANTY_PLANS[key] || WARRANTY_PLANS.extended;
+    warrantyGrid.innerHTML = items
+      .map(
+        (item) => `
+        <div class="medallion">
+          <strong>${escapeHtml(item.title)}</strong>
+          <span>${escapeHtml(item.desc)}</span>
+        </div>
+      `
+      )
+      .join("");
   }
 
-  tbody.innerHTML = vehicles
-    .map(
-      (v) => `
-      <tr>
-        <td><strong>${escapeHtml(v.registration_number)}</strong></td>
-        <td>${escapeHtml(v.make)} ${escapeHtml(v.model)} ${v.year ? `(${v.year})` : ""}<br><span class="muted">${escapeHtml(v.vehicle_type)}</span></td>
-        <td>${escapeHtml(v.customer_name)}<br><span class="muted">${escapeHtml(v.customer_phone)}</span></td>
-        <td>
-          <div class="actions-cell">
-            <input type="number" id="km-${v.id}" value="${v.odometer_km}" min="0" style="width: 90px; padding: 4px 6px;">
-            <button class="btn" onclick="updateOdometer(${v.id})">Save</button>
-          </div>
-        </td>
-        <td><button class="btn" onclick="openVehicleHistory(${v.id})">View History</button></td>
-      </tr>
-    `
-    )
-    .join("");
+  function renderCareSlide() {
+    const slide = CARE_SLIDES[careIndex];
+    document.getElementById("care-counter").textContent = `${careIndex + 1} of ${CARE_SLIDES.length}`;
+    document.getElementById("care-title").textContent = slide.title;
+    document.getElementById("care-desc").textContent = slide.desc;
+    document.getElementById("care-price").textContent = `Starts at ₹${slide.price.toLocaleString("en-IN")}`;
+  }
+
+  renderWarrantyTab("extended");
+  renderCareSlide();
+
+  document.querySelectorAll("[data-warranty]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      document.querySelectorAll("[data-warranty]").forEach((b) => b.classList.remove("active"));
+      btn.classList.add("active");
+      renderWarrantyTab(btn.dataset.warranty);
+    });
+  });
+
+  document.getElementById("care-prev").addEventListener("click", () => {
+    careIndex = (careIndex - 1 + CARE_SLIDES.length) % CARE_SLIDES.length;
+    renderCareSlide();
+  });
+
+  document.getElementById("care-next").addEventListener("click", () => {
+    careIndex = (careIndex + 1) % CARE_SLIDES.length;
+    renderCareSlide();
+  });
+
+  document.getElementById("care-add-btn").addEventListener("click", () => {
+    const addon = encodeURIComponent(CARE_SLIDES[careIndex].title);
+    window.location.href = `/calculator?addon=${addon}`;
+  });
 }
 
-async function loadServices() {
+// --- Cost Calculator Page (/calculator) ---
+
+function initCalculatorPage() {
+  const form = document.getElementById("estimate-form");
+  if (!form) return;
+
+  function renderMaintGuide(key) {
+    const items = MAINT_GUIDES[key] || MAINT_GUIDES.replacement;
+    document.getElementById("maint-guide-grid").innerHTML = items
+      .map(
+        (item) => `
+        <div class="guide-item">
+          <strong>${escapeHtml(item.name)}</strong>
+          <span>${escapeHtml(item.detail)}</span>
+        </div>
+      `
+      )
+      .join("");
+  }
+
+  renderMaintGuide("replacement");
+
+  document.querySelectorAll("[data-maint-guide]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      document.querySelectorAll("[data-maint-guide]").forEach((b) => b.classList.remove("active"));
+      btn.classList.add("active");
+      renderMaintGuide(btn.dataset.maintGuide);
+    });
+  });
+
+  // Pre-select addon if redirected from /products
+  const params = new URLSearchParams(window.location.search);
+  const preAddon = params.get("addon");
+  if (preAddon) {
+    document.querySelectorAll(".est-addon").forEach((cb) => {
+      if (cb.value === preAddon) cb.checked = true;
+    });
+  }
+
+  form.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    try {
+      const addons = Array.from(document.querySelectorAll(".est-addon:checked")).map((cb) => cb.value);
+      const res = await apiRequest("/api/estimate", {
+        method: "POST",
+        body: JSON.stringify({
+          vehicle_type: document.getElementById("est-vehicle-type").value,
+          fuel_type: document.getElementById("est-fuel-type").value,
+          service_type: document.getElementById("est-service-type").value,
+          addons,
+        }),
+      });
+      lastEstimate = { ...res, addons };
+
+      document.getElementById("res-parts").textContent = `₹${res.parts_cost.toLocaleString("en-IN")}`;
+      document.getElementById("res-labor").textContent = `₹${res.labor_cost.toLocaleString("en-IN")}`;
+      document.getElementById("res-addons").textContent = `₹${res.addon_total.toLocaleString("en-IN")}`;
+      document.getElementById("res-total").textContent = `₹${res.total_estimate.toLocaleString("en-IN")}`;
+      document.getElementById("res-checklist").textContent = `Includes: ${res.included_items.join(", ")}`;
+      document.getElementById("estimate-result").classList.remove("hidden");
+    } catch (err) {
+      showToast(err.message, true);
+    }
+  });
+
+  document.getElementById("apply-estimate-btn").addEventListener("click", () => {
+    if (!lastEstimate) return;
+    const query = new URLSearchParams({
+      vehicle_type: lastEstimate.vehicle_type,
+      service_type: lastEstimate.service_type,
+      estimate: String(lastEstimate.total_estimate),
+      addons: (lastEstimate.addons || []).join(","),
+    });
+    window.location.href = `/book?${query.toString()}`;
+  });
+}
+
+// --- Book A Service Page (/book) ---
+
+function initBookingPage() {
+  const form = document.getElementById("book-service-form");
+  if (!form) return;
+
+  const todayStr = new Date().toISOString().split("T")[0];
+  document.getElementById("book-date").value = todayStr;
+
+  const params = new URLSearchParams(window.location.search);
+  if (params.get("vehicle_type")) {
+    document.getElementById("book-vtype").value = params.get("vehicle_type");
+  }
+  if (params.get("service_type")) {
+    document.getElementById("book-service-type").value = params.get("service_type");
+  }
+  if (params.get("estimate")) {
+    document.getElementById("book-est").value = params.get("estimate");
+  }
+  const addonParam = params.get("addons");
+  const preAddons = addonParam ? addonParam.split(",").filter(Boolean) : [];
+  if (preAddons.length > 0) {
+    document.getElementById("book-issue").value = `Includes: ${preAddons.join(", ")}`;
+  }
+
+  form.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    try {
+      const created = await apiRequest("/api/book-service", {
+        method: "POST",
+        body: JSON.stringify({
+          customer_name: document.getElementById("book-name").value,
+          phone: document.getElementById("book-phone").value,
+          email: document.getElementById("book-email").value,
+          city: document.getElementById("book-city").value,
+          make: document.getElementById("book-make").value,
+          model: document.getElementById("book-model").value,
+          registration_number: document.getElementById("book-reg").value,
+          vehicle_type: document.getElementById("book-vtype").value,
+          service_type: document.getElementById("book-service-type").value,
+          preferred_date: document.getElementById("book-date").value,
+          odometer_km: Number(document.getElementById("book-km").value || 0),
+          estimated_cost: Number(document.getElementById("book-est").value || 0),
+          issue_description: document.getElementById("book-issue").value,
+          addons: preAddons,
+        }),
+      });
+      form.reset();
+      document.getElementById("book-make").value = "Honda";
+      document.getElementById("book-date").value = todayStr;
+
+      const banner = document.getElementById("booking-confirmation");
+      document.getElementById("booking-confirm-title").textContent = `Booking Confirmed — ${created.job_code}`;
+      document.getElementById("booking-confirm-text").textContent =
+        `${created.registration_number} (${created.make} ${created.model}) scheduled for ${created.service_type} on ${created.intake_date}.`;
+      banner.classList.remove("hidden");
+      showToast(`Service booked! Job ID: ${created.job_code}`);
+    } catch (err) {
+      showToast(err.message, true);
+    }
+  });
+}
+
+// --- Workshop Service Records Page (/workshop) ---
+
+async function loadServicesTable() {
+  const tbody = document.getElementById("services-tbody");
+  if (!tbody) return;
+
   const q = document.getElementById("service-search").value.trim();
   const params = new URLSearchParams();
   if (currentStatusFilter !== "All") params.set("status", currentStatusFilter);
@@ -263,7 +368,6 @@ async function loadServices() {
 
   const services = await apiRequest(`/api/services?${params.toString()}`);
   cachedServices = services;
-  const tbody = document.getElementById("services-tbody");
 
   if (services.length === 0) {
     tbody.innerHTML = '<tr><td colspan="7" class="muted">No matching service records found.</td></tr>';
@@ -301,43 +405,6 @@ async function loadServices() {
     .join("");
 }
 
-async function loadMaintenance() {
-  const items = await apiRequest("/api/maintenance");
-  const tbody = document.getElementById("maintenance-tbody");
-  if (items.length === 0) {
-    tbody.innerHTML = '<tr><td colspan="5" class="muted">No maintenance schedules added yet.</td></tr>';
-    return;
-  }
-
-  tbody.innerHTML = items
-    .map(
-      (m) => `
-      <tr>
-        <td><strong>${escapeHtml(m.registration_number)}</strong><br><span class="muted">${escapeHtml(m.make)} ${escapeHtml(m.model)} (${m.odometer_km} km)</span></td>
-        <td><strong>${escapeHtml(m.task_name)}</strong><br><span class="muted">${escapeHtml(m.notes)}</span></td>
-        <td>${escapeHtml(m.due_date)}<br><span class="muted">Target: ${m.due_km} km</span></td>
-        <td><span class="badge ${statusBadgeClass(m.effective_status)}">${escapeHtml(m.effective_status)}</span></td>
-        <td>
-          <div class="actions-cell">
-            ${m.effective_status !== "Completed" ? `<button class="btn btn-primary" onclick="markMaintenanceDone(${m.id})">Mark Done</button>` : `<span class="muted">Done ${escapeHtml(m.last_done_date)}</span>`}
-            <button class="btn btn-danger" onclick="deleteMaintenance(${m.id})">Delete</button>
-          </div>
-        </td>
-      </tr>
-    `
-    )
-    .join("");
-}
-
-async function refreshAll() {
-  await Promise.all([
-    loadDashboard(),
-    loadCustomersAndVehicles(),
-    loadServices(),
-    loadMaintenance(),
-  ]);
-}
-
 async function advanceService(id, nextStatus) {
   try {
     const record = cachedServices.find((s) => s.id === id);
@@ -350,7 +417,7 @@ async function advanceService(id, nextStatus) {
       body: JSON.stringify(payload),
     });
     showToast(`Job moved to ${nextStatus}`);
-    await refreshAll();
+    await Promise.all([loadDashboardStats(), loadServicesTable()]);
   } catch (err) {
     showToast(err.message, true);
   }
@@ -361,57 +428,10 @@ async function deleteService(id) {
   try {
     await apiRequest(`/api/services/${id}`, { method: "DELETE" });
     showToast("Service record deleted");
-    await refreshAll();
+    await Promise.all([loadDashboardStats(), loadServicesTable()]);
   } catch (err) {
     showToast(err.message, true);
   }
-}
-
-async function updateOdometer(vehicleId) {
-  const input = document.getElementById(`km-${vehicleId}`);
-  try {
-    await apiRequest(`/api/vehicles/${vehicleId}`, {
-      method: "PATCH",
-      body: JSON.stringify({ odometer_km: Number(input.value) }),
-    });
-    showToast("Odometer updated");
-    await refreshAll();
-  } catch (err) {
-    showToast(err.message, true);
-  }
-}
-
-async function markMaintenanceDone(id) {
-  try {
-    await apiRequest(`/api/maintenance/${id}`, {
-      method: "PATCH",
-      body: JSON.stringify({ status: "Completed" }),
-    });
-    showToast("Maintenance marked as completed");
-    await refreshAll();
-  } catch (err) {
-    showToast(err.message, true);
-  }
-}
-
-async function deleteMaintenance(id) {
-  try {
-    await apiRequest(`/api/maintenance/${id}`, { method: "DELETE" });
-    showToast("Maintenance item removed");
-    await refreshAll();
-  } catch (err) {
-    showToast(err.message, true);
-  }
-}
-
-function showModal(title, html) {
-  document.getElementById("modal-title").textContent = title;
-  document.getElementById("modal-body").innerHTML = html;
-  document.getElementById("service-modal").classList.remove("hidden");
-}
-
-function closeModal() {
-  document.getElementById("service-modal").classList.add("hidden");
 }
 
 function openEditService(id) {
@@ -468,7 +488,7 @@ function openEditService(id) {
       });
       closeModal();
       showToast("Service record updated");
-      await refreshAll();
+      await Promise.all([loadDashboardStats(), loadServicesTable()]);
     } catch (err) {
       showToast(err.message, true);
     }
@@ -504,6 +524,176 @@ function openReceipt(id) {
   );
 }
 
+function initWorkshopPage() {
+  if (!document.getElementById("workshop-page")) return;
+
+  document.querySelectorAll("#status-filters .pill").forEach((pill) => {
+    pill.addEventListener("click", () => {
+      document.querySelectorAll("#status-filters .pill").forEach((p) => p.classList.remove("active"));
+      pill.classList.add("active");
+      currentStatusFilter = pill.dataset.status;
+      loadServicesTable();
+    });
+  });
+
+  document.getElementById("service-search").addEventListener("input", () => {
+    loadServicesTable();
+  });
+
+  Promise.all([loadDashboardStats(), loadServicesTable()]).catch((err) => showToast(err.message, true));
+}
+
+// --- Maintenance Tracking Page (/maintenance) ---
+
+async function loadMaintenanceTable() {
+  const tbody = document.getElementById("maintenance-tbody");
+  if (!tbody) return;
+
+  const [items, vehicles] = await Promise.all([
+    apiRequest("/api/maintenance"),
+    apiRequest("/api/vehicles"),
+  ]);
+
+  document.getElementById("maint-vehicle").innerHTML =
+    vehicles
+      .map((v) => `<option value="${v.id}">${escapeHtml(v.registration_number)} - ${escapeHtml(v.make)} ${escapeHtml(v.model)}</option>`)
+      .join("") || '<option value="">Register a vehicle first</option>';
+
+  if (items.length === 0) {
+    tbody.innerHTML = '<tr><td colspan="5" class="muted">No maintenance schedules added yet.</td></tr>';
+    return;
+  }
+
+  tbody.innerHTML = items
+    .map(
+      (m) => `
+      <tr>
+        <td><strong>${escapeHtml(m.registration_number)}</strong><br><span class="muted">${escapeHtml(m.make)} ${escapeHtml(m.model)} (${m.odometer_km} km)</span></td>
+        <td><strong>${escapeHtml(m.task_name)}</strong><br><span class="muted">${escapeHtml(m.notes)}</span></td>
+        <td>${escapeHtml(m.due_date)}<br><span class="muted">Target: ${m.due_km} km</span></td>
+        <td><span class="badge ${statusBadgeClass(m.effective_status)}">${escapeHtml(m.effective_status)}</span></td>
+        <td>
+          <div class="actions-cell">
+            ${m.effective_status !== "Completed" ? `<button class="btn btn-primary" onclick="markMaintenanceDone(${m.id})">Mark Done</button>` : `<span class="muted">Done ${escapeHtml(m.last_done_date)}</span>`}
+            <button class="btn btn-danger" onclick="deleteMaintenance(${m.id})">Delete</button>
+          </div>
+        </td>
+      </tr>
+    `
+    )
+    .join("");
+}
+
+async function markMaintenanceDone(id) {
+  try {
+    await apiRequest(`/api/maintenance/${id}`, {
+      method: "PATCH",
+      body: JSON.stringify({ status: "Completed" }),
+    });
+    showToast("Maintenance marked as completed");
+    await loadMaintenanceTable();
+  } catch (err) {
+    showToast(err.message, true);
+  }
+}
+
+async function deleteMaintenance(id) {
+  try {
+    await apiRequest(`/api/maintenance/${id}`, { method: "DELETE" });
+    showToast("Maintenance item removed");
+    await loadMaintenanceTable();
+  } catch (err) {
+    showToast(err.message, true);
+  }
+}
+
+function initMaintenancePage() {
+  if (!document.getElementById("maintenance-page")) return;
+
+  const todayStr = new Date().toISOString().split("T")[0];
+  document.getElementById("maint-date").value = todayStr;
+
+  document.getElementById("maintenance-form").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    try {
+      await apiRequest("/api/maintenance", {
+        method: "POST",
+        body: JSON.stringify({
+          vehicle_id: Number(document.getElementById("maint-vehicle").value),
+          task_name: document.getElementById("maint-task").value,
+          due_date: document.getElementById("maint-date").value,
+          due_km: Number(document.getElementById("maint-km").value || 0),
+          notes: document.getElementById("maint-notes").value,
+        }),
+      });
+      e.target.reset();
+      document.getElementById("maint-date").value = todayStr;
+      showToast("Maintenance schedule added");
+      await loadMaintenanceTable();
+    } catch (err) {
+      showToast(err.message, true);
+    }
+  });
+
+  loadMaintenanceTable().catch((err) => showToast(err.message, true));
+}
+
+// --- Customers & Vehicles Page (/customers) ---
+
+async function loadCustomersPageData() {
+  const tbody = document.getElementById("vehicles-tbody");
+  if (!tbody) return;
+
+  const [customers, vehicles] = await Promise.all([
+    apiRequest("/api/customers"),
+    apiRequest("/api/vehicles"),
+  ]);
+  cachedVehicles = vehicles;
+
+  document.getElementById("veh-customer").innerHTML =
+    customers
+      .map((c) => `<option value="${c.id}">${escapeHtml(c.full_name)} (${escapeHtml(c.phone)})</option>`)
+      .join("") || '<option value="">Add a customer first</option>';
+
+  if (vehicles.length === 0) {
+    tbody.innerHTML = '<tr><td colspan="5" class="muted">No vehicles registered yet.</td></tr>';
+    return;
+  }
+
+  tbody.innerHTML = vehicles
+    .map(
+      (v) => `
+      <tr>
+        <td><strong>${escapeHtml(v.registration_number)}</strong></td>
+        <td>${escapeHtml(v.make)} ${escapeHtml(v.model)} ${v.year ? `(${v.year})` : ""}<br><span class="muted">${escapeHtml(v.vehicle_type)}</span></td>
+        <td>${escapeHtml(v.customer_name)}<br><span class="muted">${escapeHtml(v.customer_phone)}</span></td>
+        <td>
+          <div class="actions-cell">
+            <input type="number" id="km-${v.id}" value="${v.odometer_km}" min="0" style="width: 90px; padding: 4px 6px;">
+            <button class="btn" onclick="updateOdometer(${v.id})">Save</button>
+          </div>
+        </td>
+        <td><button class="btn" onclick="openVehicleHistory(${v.id})">View History</button></td>
+      </tr>
+    `
+    )
+    .join("");
+}
+
+async function updateOdometer(vehicleId) {
+  const input = document.getElementById(`km-${vehicleId}`);
+  try {
+    await apiRequest(`/api/vehicles/${vehicleId}`, {
+      method: "PATCH",
+      body: JSON.stringify({ odometer_km: Number(input.value) }),
+    });
+    showToast("Odometer updated");
+    await loadCustomersPageData();
+  } catch (err) {
+    showToast(err.message, true);
+  }
+}
+
 async function openVehicleHistory(vehicleId) {
   const vehicle = cachedVehicles.find((v) => v.id === vehicleId);
   const [services, maint] = await Promise.all([
@@ -530,143 +720,8 @@ async function openVehicleHistory(vehicleId) {
   );
 }
 
-document.addEventListener("DOMContentLoaded", () => {
-  const todayStr = new Date().toISOString().split("T")[0];
-  document.getElementById("maint-date").value = todayStr;
-  document.getElementById("book-date").value = todayStr;
-  document.getElementById("close-modal").addEventListener("click", closeModal);
-
-  renderWarrantyTab("extended");
-  renderMaintGuide("replacement");
-  renderCareSlide();
-
-  document.querySelectorAll("[data-warranty]").forEach((btn) => {
-    btn.addEventListener("click", () => {
-      document.querySelectorAll("[data-warranty]").forEach((b) => b.classList.remove("active"));
-      btn.classList.add("active");
-      renderWarrantyTab(btn.dataset.warranty);
-    });
-  });
-
-  document.querySelectorAll("[data-maint-guide]").forEach((btn) => {
-    btn.addEventListener("click", () => {
-      document.querySelectorAll("[data-maint-guide]").forEach((b) => b.classList.remove("active"));
-      btn.classList.add("active");
-      renderMaintGuide(btn.dataset.maintGuide);
-    });
-  });
-
-  document.getElementById("care-prev").addEventListener("click", () => {
-    careIndex = (careIndex - 1 + CARE_SLIDES.length) % CARE_SLIDES.length;
-    renderCareSlide();
-  });
-
-  document.getElementById("care-next").addEventListener("click", () => {
-    careIndex = (careIndex + 1) % CARE_SLIDES.length;
-    renderCareSlide();
-  });
-
-  document.getElementById("care-add-btn").addEventListener("click", () => {
-    selectCareAddon(CARE_SLIDES[careIndex].title);
-  });
-
-  document.getElementById("estimate-form").addEventListener("submit", async (e) => {
-    e.preventDefault();
-    try {
-      await runCostEstimate();
-    } catch (err) {
-      showToast(err.message, true);
-    }
-  });
-
-  document.getElementById("apply-estimate-btn").addEventListener("click", () => {
-    if (!lastEstimate) return;
-    document.getElementById("book-vtype").value = lastEstimate.vehicle_type;
-    document.getElementById("book-service-type").value = lastEstimate.service_type;
-    document.getElementById("book-est").value = lastEstimate.total_estimate;
-    if (lastEstimate.addons && lastEstimate.addons.length > 0) {
-      document.getElementById("book-issue").value = `Includes: ${lastEstimate.addons.join(", ")}`;
-    }
-    document.getElementById("book-service").scrollIntoView({ behavior: "smooth" });
-    showToast("Estimate applied to booking form");
-  });
-
-  document.getElementById("book-service-form").addEventListener("submit", async (e) => {
-    e.preventDefault();
-    try {
-      const addons = lastEstimate ? lastEstimate.addons : [];
-      const created = await apiRequest("/api/book-service", {
-        method: "POST",
-        body: JSON.stringify({
-          customer_name: document.getElementById("book-name").value,
-          phone: document.getElementById("book-phone").value,
-          email: document.getElementById("book-email").value,
-          city: document.getElementById("book-city").value,
-          make: document.getElementById("book-make").value,
-          model: document.getElementById("book-model").value,
-          registration_number: document.getElementById("book-reg").value,
-          vehicle_type: document.getElementById("book-vtype").value,
-          service_type: document.getElementById("book-service-type").value,
-          preferred_date: document.getElementById("book-date").value,
-          odometer_km: Number(document.getElementById("book-km").value || 0),
-          estimated_cost: Number(document.getElementById("book-est").value || 0),
-          issue_description: document.getElementById("book-issue").value,
-          addons,
-        }),
-      });
-      e.target.reset();
-      document.getElementById("book-make").value = "Honda";
-      document.getElementById("book-date").value = todayStr;
-      showToast(`Service booked! Job ID: ${created.job_code}`);
-      await refreshAll();
-    } catch (err) {
-      showToast(err.message, true);
-    }
-  });
-
-  document.querySelectorAll(".tab-btn").forEach((btn) => {
-    btn.addEventListener("click", () => {
-      document.querySelectorAll(".tab-btn").forEach((b) => b.classList.remove("active"));
-      document.querySelectorAll(".tab-content").forEach((tab) => tab.classList.remove("active"));
-      btn.classList.add("active");
-      document.getElementById(btn.dataset.tab).classList.add("active");
-    });
-  });
-
-  document.querySelectorAll("#status-filters .pill").forEach((pill) => {
-    pill.addEventListener("click", () => {
-      document.querySelectorAll("#status-filters .pill").forEach((p) => p.classList.remove("active"));
-      pill.classList.add("active");
-      currentStatusFilter = pill.dataset.status;
-      loadServices();
-    });
-  });
-
-  document.getElementById("service-search").addEventListener("input", () => {
-    loadServices();
-  });
-
-  document.getElementById("maintenance-form").addEventListener("submit", async (e) => {
-    e.preventDefault();
-    try {
-      await apiRequest("/api/maintenance", {
-        method: "POST",
-        body: JSON.stringify({
-          vehicle_id: Number(document.getElementById("maint-vehicle").value),
-          task_name: document.getElementById("maint-task").value,
-          due_date: document.getElementById("maint-date").value,
-          due_km: Number(document.getElementById("maint-km").value || 0),
-          notes: document.getElementById("maint-notes").value,
-        }),
-      });
-      e.target.reset();
-      document.getElementById("maint-date").value = todayStr;
-      showToast("Maintenance schedule added");
-      await refreshAll();
-    } catch (err) {
-      showToast(err.message, true);
-    }
-  });
+function initCustomersPage() {
+  if (!document.getElementById("customers-page")) return;
 
   document.getElementById("customer-form").addEventListener("submit", async (e) => {
     e.preventDefault();
@@ -682,7 +737,7 @@ document.addEventListener("DOMContentLoaded", () => {
       });
       e.target.reset();
       showToast("Customer added");
-      await refreshAll();
+      await loadCustomersPageData();
     } catch (err) {
       showToast(err.message, true);
     }
@@ -705,11 +760,47 @@ document.addEventListener("DOMContentLoaded", () => {
       });
       e.target.reset();
       showToast("Vehicle registered");
-      await refreshAll();
+      await loadCustomersPageData();
     } catch (err) {
       showToast(err.message, true);
     }
   });
 
-  refreshAll().catch((err) => showToast(err.message, true));
+  loadCustomersPageData().catch((err) => showToast(err.message, true));
+}
+
+function initThemeToggle() {
+  const toggleBtn = document.getElementById("theme-toggle");
+  if (!toggleBtn) return;
+
+  function applyTheme(theme) {
+    document.documentElement.setAttribute("data-theme", theme);
+    localStorage.setItem("vsms_theme", theme);
+    toggleBtn.textContent = theme === "dark" ? "Light Mode" : "Dark Mode";
+  }
+
+  const current = document.documentElement.getAttribute("data-theme") || localStorage.getItem("vsms_theme") || "light";
+  applyTheme(current);
+
+  toggleBtn.addEventListener("click", () => {
+    const active = document.documentElement.getAttribute("data-theme") === "dark" ? "dark" : "light";
+    applyTheme(active === "dark" ? "light" : "dark");
+  });
+}
+
+document.addEventListener("DOMContentLoaded", () => {
+  initThemeToggle();
+
+  const closeBtn = document.getElementById("close-modal");
+  if (closeBtn) closeBtn.addEventListener("click", closeModal);
+
+  if (document.getElementById("home-summary")) {
+    loadDashboardStats().catch((err) => showToast(err.message, true));
+  }
+  initProductsPage();
+  initCalculatorPage();
+  initBookingPage();
+  initWorkshopPage();
+  initMaintenancePage();
+  initCustomersPage();
 });

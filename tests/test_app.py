@@ -1,4 +1,4 @@
-"""Unit tests for the Vehicle Service Management System API and workflow."""
+"""Unit tests for the Vehicle Service Management System API and multi-page routes."""
 
 from datetime import date, timedelta
 import os
@@ -9,7 +9,7 @@ from app import create_app
 
 
 class VehicleServiceTests(unittest.TestCase):
-    """Test core customer, vehicle, service booking, estimator, and maintenance tracking."""
+    """Test multi-page routes, service booking, cost estimator, and maintenance tracking."""
 
     def setUp(self):
         fd, self.db_path = tempfile.mkstemp(suffix=".db")
@@ -21,11 +21,22 @@ class VehicleServiceTests(unittest.TestCase):
         if os.path.exists(self.db_path):
             os.remove(self.db_path)
 
-    def test_homepage_renders(self):
-        res = self.client.get("/")
-        self.assertEqual(res.status_code, 200)
-        self.assertIn(b"ProCARE", res.data)
-        self.assertIn(b"Book A Service", res.data)
+    def test_all_pages_render(self):
+        pages = [
+            ("/", b"Complete Vehicle Care"),
+            ("/products", b"Service Products"),
+            ("/calculator", b"Calculate Periodic Maintenance Cost"),
+            ("/book", b"Book A Service"),
+            ("/workshop", b"Service Records"),
+            ("/maintenance", b"Maintenance Tracking"),
+            ("/customers", b"Customers &amp; Vehicles"),
+        ]
+        for path, expected in pages:
+            res = self.client.get(path)
+            self.assertEqual(res.status_code, 200, f"Failed on {path}")
+            self.assertIn(expected, res.data)
+            self.assertIn(b"id=\"theme-toggle\"", res.data)
+            self.assertIn(b"Service Support", res.data)
 
     def test_service_cost_estimator(self):
         res = self.client.post(

@@ -1,0 +1,85 @@
+{% extends "base.html" %}
+{% block title %}Workshop Records | ProCARE Vehicle Service System{% endblock %}
+
+{% block content %}
+<section class="page-header">
+  <div class="container">
+    <span class="breadcrumb"><a href="{{ url_for('home_page') }}">Home</a> / Workshop Service Records</span>
+    <div class="section-heading">
+      <span class="red-slashes" aria-hidden="true"><span></span><span></span></span>
+      <div>
+        <h1>Workshop Service Records</h1>
+        <p class="section-sub">Track job cards, assign mechanics, update workflow statuses, and print receipts</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="section" id="workshop-page">
+  <div class="container">
+    <div class="stats-grid">
+      <div class="stat-card">
+        <span class="stat-label">Total Customers</span>
+        <strong id="stat-customers" class="stat-value">0</strong>
+      </div>
+      <div class="stat-card">
+        <span class="stat-label">Registered Vehicles</span>
+        <strong id="stat-vehicles" class="stat-value">0</strong>
+      </div>
+      <div class="stat-card">
+        <span class="stat-label">Active Service Jobs</span>
+        <strong id="stat-active" class="stat-value">0</strong>
+      </div>
+      <div class="stat-card">
+        <span class="stat-label">Maintenance Due</span>
+        <strong id="stat-due" class="stat-value red-text">0</strong>
+      </div>
+      <div class="stat-card">
+        <span class="stat-label">Completed Revenue</span>
+        <strong id="stat-revenue" class="stat-value">&#8377;0</strong>
+      </div>
+    </div>
+
+    <div class="white-card pipeline-card">
+      <div class="pipeline-header">
+        <h2>Service Workflow Breakdown</h2>
+        <span class="muted">Pending &rarr; In Progress &rarr; Completed &rarr; Delivered</span>
+      </div>
+      <div id="status-breakdown" class="pipeline-bars"></div>
+    </div>
+
+    <div class="white-card">
+      <div class="toolbar">
+        <div class="filter-pills" id="status-filters">
+          <button class="pill active" data-status="All">All</button>
+          <button class="pill" data-status="Pending">Pending</button>
+          <button class="pill" data-status="In Progress">In Progress</button>
+          <button class="pill" data-status="Completed">Completed</button>
+          <button class="pill" data-status="Delivered">Delivered</button>
+        </div>
+        <div class="toolbar-right">
+          <input type="search" id="service-search" class="search-input" placeholder="Search job code, plate, customer...">
+          <a href="{{ url_for('book_page') }}" class="btn-pill-red">+ NEW BOOKING</a>
+        </div>
+      </div>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Job ID</th>
+              <th>Vehicle &amp; Customer</th>
+              <th>Service Details</th>
+              <th>Mechanic</th>
+              <th>Cost (Est / Final)</th>
+              <th>Status</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody id="services-tbody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</section>
+{% endblock %}

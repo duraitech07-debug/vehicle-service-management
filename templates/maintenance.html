@@ -1,0 +1,68 @@
+{% extends "base.html" %}
+{% block title %}Maintenance Tracking | ProCARE Vehicle Service System{% endblock %}
+
+{% block content %}
+<section class="page-header">
+  <div class="container">
+    <span class="breadcrumb"><a href="{{ url_for('home_page') }}">Home</a> / Maintenance Tracking</span>
+    <div class="section-heading">
+      <span class="red-slashes" aria-hidden="true"><span></span><span></span></span>
+      <div>
+        <h1>Maintenance Tracking</h1>
+        <p class="section-sub">Monitor upcoming, due-soon, and overdue preventive maintenance by date and mileage</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="section" id="maintenance-page">
+  <div class="container">
+    <div class="split-layout">
+      <div class="white-card">
+        <h2>Upcoming &amp; Overdue Maintenance</h2>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Vehicle</th>
+                <th>Maintenance Task</th>
+                <th>Due Date / KM</th>
+                <th>Status</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody id="maintenance-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="white-card">
+        <h2>Schedule Maintenance</h2>
+        <form id="maintenance-form" class="stack-form">
+          <div class="line-field">
+            <label for="maint-vehicle">Vehicle *</label>
+            <select id="maint-vehicle" required></select>
+          </div>
+          <div class="line-field">
+            <label for="maint-task">Task Name *</label>
+            <input type="text" id="maint-task" required placeholder="e.g. Engine Oil Change">
+          </div>
+          <div class="line-field">
+            <label for="maint-date">Due Date *</label>
+            <input type="date" id="maint-date" required>
+          </div>
+          <div class="line-field">
+            <label for="maint-km">Due Odometer (km)</label>
+            <input type="number" id="maint-km" min="0" step="100" value="0">
+          </div>
+          <div class="line-field">
+            <label for="maint-notes">Notes</label>
+            <input type="text" id="maint-notes" placeholder="Optional reminder note">
+          </div>
+          <button type="submit" class="btn-pill-red">ADD SCHEDULE</button>
+        </form>
+      </div>
+    </div>
+  </div>
+</section>
+{% endblock %}

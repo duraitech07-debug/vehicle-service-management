@@ -1,0 +1,108 @@
+{% extends "base.html" %}
+{% block title %}Customers & Vehicles | ProCARE Vehicle Service System{% endblock %}
+
+{% block content %}
+<section class="page-header">
+  <div class="container">
+    <span class="breadcrumb"><a href="{{ url_for('home_page') }}">Home</a> / Customers &amp; Vehicles</span>
+    <div class="section-heading">
+      <span class="red-slashes" aria-hidden="true"><span></span><span></span></span>
+      <div>
+        <h1>Customers &amp; Vehicles Directory</h1>
+        <p class="section-sub">Manage customer contact details, vehicle registrations, odometer readings, and service history</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="section" id="customers-page">
+  <div class="container">
+    <div class="two-col">
+      <div class="white-card">
+        <h2>Add Customer</h2>
+        <form id="customer-form" class="stack-form">
+          <div class="line-field">
+            <label for="cust-name">Full Name *</label>
+            <input type="text" id="cust-name" required placeholder="Customer full name">
+          </div>
+          <div class="line-field">
+            <label for="cust-phone">Phone Number *</label>
+            <input type="text" id="cust-phone" required placeholder="+91 98765 43210">
+          </div>
+          <div class="line-field">
+            <label for="cust-email">Email</label>
+            <input type="email" id="cust-email" placeholder="customer@example.com">
+          </div>
+          <div class="line-field">
+            <label for="cust-address">Address</label>
+            <input type="text" id="cust-address" placeholder="City / Area">
+          </div>
+          <button type="submit" class="btn-pill-red">SAVE CUSTOMER</button>
+        </form>
+      </div>
+
+      <div class="white-card">
+        <h2>Register Vehicle</h2>
+        <form id="vehicle-form" class="stack-form">
+          <div class="line-field">
+            <label for="veh-customer">Owner *</label>
+            <select id="veh-customer" required></select>
+          </div>
+          <div class="line-field">
+            <label for="veh-reg">Registration Number *</label>
+            <input type="text" id="veh-reg" required placeholder="TN60AB1234">
+          </div>
+          <div class="inline-two">
+            <div class="line-field">
+              <label for="veh-make">Make *</label>
+              <input type="text" id="veh-make" required placeholder="Honda">
+            </div>
+            <div class="line-field">
+              <label for="veh-model">Model *</label>
+              <input type="text" id="veh-model" required placeholder="City">
+            </div>
+          </div>
+          <div class="inline-three">
+            <div class="line-field">
+              <label for="veh-year">Year</label>
+              <input type="number" id="veh-year" min="1990" max="2030" value="2023">
+            </div>
+            <div class="line-field">
+              <label for="veh-type">Type</label>
+              <select id="veh-type">
+                <option value="Car">Car</option>
+                <option value="Motorcycle">Motorcycle</option>
+                <option value="SUV">SUV</option>
+                <option value="Commercial">Commercial</option>
+              </select>
+            </div>
+            <div class="line-field">
+              <label for="veh-km">Odometer (km)</label>
+              <input type="number" id="veh-km" min="0" value="0">
+            </div>
+          </div>
+          <button type="submit" class="btn-pill-red">REGISTER VEHICLE</button>
+        </form>
+      </div>
+    </div>
+
+    <div class="white-card">
+      <h2>Registered Vehicles &amp; Owner Information</h2>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Plate No</th>
+              <th>Vehicle</th>
+              <th>Owner &amp; Phone</th>
+              <th>Odometer (km)</th>
+              <th>History</th>
+            </tr>
+          </thead>
+          <tbody id="vehicles-tbody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</section>
+{% endblock %}

@@ -1,0 +1,106 @@
+{% extends "base.html" %}
+{% block title %}Service Products | ProCARE Vehicle Service System{% endblock %}
+
+{% block content %}
+<section class="page-header">
+  <div class="container">
+    <span class="breadcrumb"><a href="{{ url_for('home_page') }}">Home</a> / Service Products</span>
+    <div class="section-heading">
+      <span class="red-slashes" aria-hidden="true"><span></span><span></span></span>
+      <div>
+        <h1>Service Products &amp; Protection Plans</h1>
+        <p class="section-sub">Warranty protection, 24/7 roadside assistance, and value-added car care treatments</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="section">
+  <div class="container">
+    <div class="section-heading">
+      <span class="red-slashes" aria-hidden="true"><span></span><span></span></span>
+      <div>
+        <h2>Vehicle Warranty Protection</h2>
+        <p class="section-sub">Flexible coverage tailored to vehicle age and mileage</p>
+      </div>
+    </div>
+
+    <div class="underline-tabs">
+      <button class="u-tab active" data-warranty="extended">Extended Warranty</button>
+      <button class="u-tab" data-warranty="anytime">Anytime Warranty</button>
+    </div>
+
+    <div class="navy-banner">
+      <div class="medallion-grid" id="warranty-cards"></div>
+      <div class="banner-cta">
+        <a href="{{ url_for('book_page') }}" class="btn-pill-red">ENQUIRE &amp; BOOK SERVICE</a>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="section section-light">
+  <div class="container">
+    <div class="section-heading">
+      <span class="red-slashes" aria-hidden="true"><span></span><span></span></span>
+      <div>
+        <h2>Road Side Assistance (ProCARE RSA)</h2>
+        <p class="section-sub">Select a coverage plan to calculate or include in your service booking</p>
+      </div>
+    </div>
+
+    <div class="rsa-grid">
+      <div class="rsa-card">
+        <span class="rsa-term">1 Year Coverage</span>
+        <div class="rsa-price-row"><span>RSA Plus</span><strong>&#8377;2,282</strong></div>
+        <div class="rsa-price-row"><span>RSA Basic</span><strong>&#8377;1,912</strong></div>
+        <a href="{{ url_for('calculator_page') }}?addon=RSA%20Plus%20(1%20Year)" class="btn-outline-red full-btn">ESTIMATE WITH RSA PLUS</a>
+      </div>
+      <div class="rsa-card">
+        <span class="rsa-term">2 Year Coverage</span>
+        <div class="rsa-price-row"><span>RSA Plus</span><strong>&#8377;4,180</strong></div>
+        <div class="rsa-price-row"><span>RSA Basic</span><strong>&#8377;3,490</strong></div>
+        <a href="{{ url_for('calculator_page') }}?addon=RSA%20Basic%20(1%20Year)" class="btn-outline-red full-btn">ESTIMATE WITH RSA BASIC</a>
+      </div>
+      <div class="rsa-card">
+        <span class="rsa-term">3 Year Coverage</span>
+        <div class="rsa-price-row"><span>RSA Plus</span><strong>&#8377;5,750</strong></div>
+        <div class="rsa-price-row"><span>RSA Basic</span><strong>&#8377;4,720</strong></div>
+        <a href="{{ url_for('book_page') }}" class="btn-outline-red full-btn">ENQUIRE NOW</a>
+      </div>
+      <div class="rsa-card">
+        <span class="rsa-term">5 Year Coverage</span>
+        <div class="rsa-price-row"><span>RSA Plus</span><strong>&#8377;8,300</strong></div>
+        <div class="rsa-price-row"><span>RSA Basic</span><strong>&#8377;6,550</strong></div>
+        <a href="{{ url_for('book_page') }}" class="btn-outline-red full-btn">ENQUIRE NOW</a>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="section" id="care-carousel">
+  <div class="container">
+    <div class="section-heading">
+      <span class="red-slashes" aria-hidden="true"><span></span><span></span></span>
+      <div>
+        <h2>Value Added Services</h2>
+        <p class="section-sub">Specialized protection and cabin enrichment services</p>
+      </div>
+    </div>
+
+    <div class="care-slider">
+      <button class="slider-arrow" id="care-prev" aria-label="Previous care service">&lsaquo;</button>
+      <div class="care-slide-card">
+        <div class="care-slide-tag" id="care-counter">1 of 5</div>
+        <h3 id="care-title">Interior Enrichment</h3>
+        <p id="care-desc"></p>
+        <div class="care-slide-footer">
+          <span class="care-price" id="care-price">Starts at &#8377;950</span>
+          <button class="btn-pill-red" id="care-add-btn">ESTIMATE WITH THIS CARE</button>
+        </div>
+      </div>
+      <button class="slider-arrow" id="care-next" aria-label="Next care service">&rsaquo;</button>
+    </div>
+  </div>
+</section>
+{% endblock %}

@@ -32,9 +32,37 @@ def create_app(db_path=None, seed=True):
         data = request.get_json(silent=True)
         return data if isinstance(data, dict) else {}
 
+    # --- Multi-Page HTML Routes ---
+
     @app.route("/")
-    def index():
-        return render_template("index.html")
+    def home_page():
+        return render_template("home.html", active_page="home")
+
+    @app.route("/products")
+    def products_page():
+        return render_template("products.html", active_page="products")
+
+    @app.route("/calculator")
+    def calculator_page():
+        return render_template("calculator.html", active_page="calculator")
+
+    @app.route("/book")
+    def book_page():
+        return render_template("book.html", active_page="book")
+
+    @app.route("/workshop")
+    def workshop_page():
+        return render_template("workshop.html", active_page="workshop")
+
+    @app.route("/maintenance")
+    def maintenance_page():
+        return render_template("maintenance.html", active_page="maintenance")
+
+    @app.route("/customers")
+    def customers_page():
+        return render_template("customers.html", active_page="customers")
+
+    # --- JSON API Routes ---
 
     @app.route("/api/estimate", methods=["POST"])
     def estimate_service_cost():

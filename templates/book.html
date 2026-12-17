@@ -1,0 +1,116 @@
+{% extends "base.html" %}
+{% block title %}Book A Service | ProCARE Vehicle Service System{% endblock %}
+
+{% block content %}
+<section class="page-header">
+  <div class="container">
+    <span class="breadcrumb"><a href="{{ url_for('home_page') }}">Home</a> / Book A Service</span>
+    <div class="section-heading">
+      <span class="red-slashes" aria-hidden="true"><span></span><span></span></span>
+      <div>
+        <h1>Book A Service</h1>
+        <p class="section-sub">Schedule an appointment directly into the workshop queue</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="section">
+  <div class="container">
+    <div id="booking-confirmation" class="booking-success hidden">
+      <div>
+        <strong id="booking-confirm-title">Booking Confirmed</strong>
+        <p id="booking-confirm-text"></p>
+      </div>
+      <a href="{{ url_for('workshop_page') }}" class="btn-pill-red">VIEW IN WORKSHOP RECORDS</a>
+    </div>
+
+    <form id="book-service-form" class="white-card booking-card">
+      <div class="booking-cols">
+        <div>
+          <h2 class="sub-legend">Customer Details</h2>
+          <div class="line-field">
+            <label for="book-name">Full Name *</label>
+            <input type="text" id="book-name" required placeholder="Enter customer name">
+          </div>
+          <div class="line-field">
+            <label for="book-phone">Mobile Number *</label>
+            <input type="text" id="book-phone" required placeholder="+91 98765 43210">
+          </div>
+          <div class="line-field">
+            <label for="book-email">Email ID</label>
+            <input type="email" id="book-email" placeholder="customer@example.com">
+          </div>
+          <div class="line-field">
+            <label for="book-city">City / Branch</label>
+            <input type="text" id="book-city" placeholder="e.g. Theni / Madurai">
+          </div>
+        </div>
+
+        <div>
+          <h2 class="sub-legend">Vehicle &amp; Service Details</h2>
+          <div class="inline-two">
+            <div class="line-field">
+              <label for="book-make">Vehicle Make *</label>
+              <input type="text" id="book-make" value="Honda" required>
+            </div>
+            <div class="line-field">
+              <label for="book-model">Vehicle Model *</label>
+              <input type="text" id="book-model" required placeholder="e.g. City ZX / Elevate">
+            </div>
+          </div>
+          <div class="inline-two">
+            <div class="line-field">
+              <label for="book-reg">Registration Number *</label>
+              <input type="text" id="book-reg" required placeholder="TN60AB1234">
+            </div>
+            <div class="line-field">
+              <label for="book-vtype">Vehicle Type</label>
+              <select id="book-vtype">
+                <option value="Car">Car</option>
+                <option value="SUV">SUV</option>
+                <option value="Motorcycle">Motorcycle</option>
+                <option value="Commercial">Commercial</option>
+              </select>
+            </div>
+          </div>
+          <div class="inline-two">
+            <div class="line-field">
+              <label for="book-service-type">Service Type</label>
+              <select id="book-service-type">
+                <option value="Periodic Maintenance">Periodic Maintenance</option>
+                <option value="20,000 km Major Service">20,000 km Major Service</option>
+                <option value="General Service">General Service</option>
+                <option value="AC Service">AC Service</option>
+                <option value="Brake & Clutch Repair">Brake &amp; Clutch Repair</option>
+              </select>
+            </div>
+            <div class="line-field">
+              <label for="book-date">Preferred Date *</label>
+              <input type="date" id="book-date" required>
+            </div>
+          </div>
+          <div class="inline-two">
+            <div class="line-field">
+              <label for="book-km">Current Odometer (km)</label>
+              <input type="number" id="book-km" min="0" value="0">
+            </div>
+            <div class="line-field">
+              <label for="book-est">Estimated Cost (&#8377;)</label>
+              <input type="number" id="book-est" min="0" value="0">
+            </div>
+          </div>
+          <div class="line-field">
+            <label for="book-issue">Requested Service / Notes</label>
+            <input type="text" id="book-issue" placeholder="Describe any specific concern or checkup">
+          </div>
+        </div>
+      </div>
+
+      <div class="booking-submit-wrap">
+        <button type="submit" class="btn-pill-red submit-lg">SUBMIT BOOKING</button>
+      </div>
+    </form>
+  </div>
+</section>
+{% endblock %}

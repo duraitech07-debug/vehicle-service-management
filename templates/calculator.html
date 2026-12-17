@@ -1,0 +1,87 @@
+{% extends "base.html" %}
+{% block title %}Cost Calculator | ProCARE Vehicle Service System{% endblock %}
+
+{% block content %}
+<section class="page-header">
+  <div class="container">
+    <span class="breadcrumb"><a href="{{ url_for('home_page') }}">Home</a> / Maintenance Cost Calculator</span>
+    <div class="section-heading">
+      <span class="red-slashes" aria-hidden="true"><span></span><span></span></span>
+      <div>
+        <h1>Periodic Maintenance &amp; Cost Calculator</h1>
+        <p class="section-sub">Review standard replacement schedules and calculate service costs before booking</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="section" id="maintenance-calculator">
+  <div class="container">
+    <div class="calc-split">
+      <div class="white-card">
+        <div class="underline-tabs compact-tabs">
+          <button class="u-tab active" data-maint-guide="replacement">Replacement Items</button>
+          <button class="u-tab" data-maint-guide="inspection">A to Z Inspection</button>
+        </div>
+        <div id="maint-guide-grid" class="guide-grid"></div>
+      </div>
+
+      <div class="white-card">
+        <h2 class="card-title">Calculate Periodic Maintenance Cost</h2>
+        <form id="estimate-form" class="honda-form">
+          <div class="line-field">
+            <label for="est-vehicle-type">Vehicle Type</label>
+            <select id="est-vehicle-type">
+              <option value="Car">Car (Sedan / Hatchback)</option>
+              <option value="SUV">SUV</option>
+              <option value="Motorcycle">Motorcycle / Scooter</option>
+              <option value="Commercial">Commercial</option>
+            </select>
+          </div>
+          <div class="line-field">
+            <label for="est-fuel-type">Fuel Type</label>
+            <select id="est-fuel-type">
+              <option value="Petrol">Petrol</option>
+              <option value="Diesel">Diesel</option>
+              <option value="CNG">CNG</option>
+              <option value="Electric">Electric</option>
+            </select>
+          </div>
+          <div class="line-field">
+            <label for="est-service-type">Service Package</label>
+            <select id="est-service-type">
+              <option value="Periodic Maintenance">Periodic Maintenance (10,000 km)</option>
+              <option value="20,000 km Major Service">20,000 km Major Service</option>
+              <option value="General Service">General Service</option>
+              <option value="AC Service">AC Service</option>
+              <option value="Brake & Clutch Repair">Brake &amp; Clutch Repair</option>
+            </select>
+          </div>
+
+          <div class="addon-checks">
+            <span class="addon-heading">Optional Value-Added Care</span>
+            <label><input type="checkbox" class="est-addon" value="Interior Enrichment"> Interior Enrichment (&#8377;950)</label>
+            <label><input type="checkbox" class="est-addon" value="AC Evaporator Cleaning"> AC Evaporator Cleaning (&#8377;850)</label>
+            <label><input type="checkbox" class="est-addon" value="Paint Protection"> Paint Protection (&#8377;1,800)</label>
+            <label><input type="checkbox" class="est-addon" value="Silencer Coating"> Silencer Coating (&#8377;650)</label>
+            <label><input type="checkbox" class="est-addon" value="Rodent Repellent"> Rodent Repellent (&#8377;750)</label>
+            <label><input type="checkbox" class="est-addon" value="RSA Plus (1 Year)"> RSA Plus - 1 Year (&#8377;2,282)</label>
+            <label><input type="checkbox" class="est-addon" value="RSA Basic (1 Year)"> RSA Basic - 1 Year (&#8377;1,912)</label>
+          </div>
+
+          <button type="submit" class="btn-pill-red">CALCULATE ESTIMATE</button>
+        </form>
+
+        <div id="estimate-result" class="estimate-box hidden">
+          <div class="est-row"><span>Parts &amp; Consumables</span><strong id="res-parts">&#8377;0</strong></div>
+          <div class="est-row"><span>Workshop Labor</span><strong id="res-labor">&#8377;0</strong></div>
+          <div class="est-row"><span>Value-Added Care</span><strong id="res-addons">&#8377;0</strong></div>
+          <div class="est-row est-total"><span>Total Estimated Cost</span><strong id="res-total">&#8377;0</strong></div>
+          <p class="muted" id="res-checklist"></p>
+          <button type="button" id="apply-estimate-btn" class="btn-outline-red full-btn">PROCEED TO BOOK A SERVICE</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+{% endblock %}
