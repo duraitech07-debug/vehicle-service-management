@@ -80,6 +80,18 @@ class VehicleServiceTests(unittest.TestCase):
         self.assertEqual(job["status"], "Pending")
         self.assertEqual(job["estimated_cost"], 3350.0)
 
+        bad_res = self.client.post(
+            "/api/book-service",
+            json={
+                "customer_name": "Bad Input",
+                "phone": "+91 98765 00002",
+                "model": "City",
+                "registration_number": "TN60XX0001",
+                "odometer_km": -50,
+            },
+        )
+        self.assertEqual(bad_res.status_code, 400)
+
     def test_customer_vehicle_service_and_maintenance_flow(self):
         cust_res = self.client.post(
             "/api/customers",

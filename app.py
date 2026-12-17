@@ -97,6 +97,8 @@ def create_app(db_path=None, seed=True):
         preferred_date = str(data.get("preferred_date", "")).strip() or date.today().isoformat()
         issue_description = str(data.get("issue_description", "")).strip()
         addons = data.get("addons", [])
+        if not isinstance(addons, list):
+            addons = []
 
         if not customer_name or not phone or not reg_no or not model:
             return error_response(
@@ -108,6 +110,9 @@ def create_app(db_path=None, seed=True):
             estimated_cost = float(data.get("estimated_cost", 0) or 0)
         except (TypeError, ValueError):
             return error_response("Odometer and estimated cost must be valid numbers.")
+
+        if odometer_km < 0 or estimated_cost < 0:
+            return error_response("Odometer and estimated cost cannot be negative.")
 
         if estimated_cost == 0:
             est = calculate_service_estimate(
