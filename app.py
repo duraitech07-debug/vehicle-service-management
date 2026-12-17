@@ -8,6 +8,7 @@ from flask import Flask, jsonify, render_template, request
 from db import (
     DEFAULT_DB_PATH,
     SERVICE_STATUSES,
+    calculate_service_estimate,
     generate_job_code,
     get_connection,
     get_maintenance_status,
@@ -34,6 +35,130 @@ def create_app(db_path=None, seed=True):
     @app.route("/")
     def index():
         return render_template("index.html")
+
+    @app.route("/api/estimate", methods=["POST"])
+    def estimate_service_cost():
+        data = parse_json()
+        vehicle_type = str(data.get("vehicle_type", "Car")).strip()
+        fuel_type = str(data.get("fuel_type", "Petrol")).strip()
+        service_type = str(data.get("service_type", "Periodic Maintenance")).strip()
+        addons = data.get("addons", [])
+        if not isinstance(addons, list):
+            addons = []
+        estimate = calculate_service_estimate(vehicle_type, fuel_type, service_type, addons)
+        return jsonify(estimate)
+
+    @app.route("/api/book-service", methods=["POST"])
+    def book_service():
+        """Create/match customer & vehicle and schedule a new service job in one flow."""
+        data = parse_json()
+        customer_name = str(data.get("customer_name", "")).strip()
+        phone = str(data.get("phone", "")).strip()
+        email = str(data.get("email", "")).strip()
+        city = str(data.get("city", "")).strip()
+        reg_no = str(data.get("registration_number", "")).strip().upper()
+        make = str(data.get("make", "")).strip() or "Honda"
+        model = str(data.get("model", "")).strip()
+        vehicle_type = str(data.get("vehicle_type", "Car")).strip() or "Car"
+        service_type = str(data.get("service_type", "Periodic Maintenance")).strip()
+        preferred_date = str(data.get("preferred_date", "")).strip() or date.today().isoformat()
+        issue_description = str(data.get("issue_description", "")).strip()
+        addons = data.get("addons", [])
+
+        if not customer_name or not phone or not reg_no or not model:
+            return error_response(
+                "Customer name, mobile number, vehicle registration number, and model are required."
+            )
+
+        try:
+            odometer_km = int(data.get("odometer_km", 0) or 0)
+            estimated_cost = float(data.get("estimated_cost", 0) or 0)
+        except (TypeError, ValueError):
+            return error_response("Odometer and estimated cost must be valid numbers.")
+
+        if estimated_cost == 0:
+            est = calculate_service_estimate(
+                vehicle_type, str(data.get("fuel_type", "Petrol")), service_type, addons
+            )
+            estimated_cost = est["total_estimate"]
+
+        if not issue_description:
+            issue_description = f"Online booking for {service_type}"
+            if addons:
+                issue_description += f" with {', '.join(addons)}"
+
+        now_str = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+        conn = db()
+        try:
+            cust = conn.execute("SELECT id FROM customers WHERE phone = ?", (phone,)).fetchone()
+            if cust is None:
+                cur = conn.execute(
+                    """
+                    INSERT INTO customers (full_name, phone, email, address, created_at)
+                    VALUES (?, ?, ?, ?, ?)
+                    """,
+                    (customer_name, phone, email, city, now_str),
+                )
+                customer_id = cur.lastrowid
+            else:
+                customer_id = cust["id"]
+
+            veh = conn.execute(
+                "SELECT id FROM vehicles WHERE registration_number = ?", (reg_no,)
+            ).fetchone()
+            if veh is None:
+                cur = conn.execute(
+                    """
+                    INSERT INTO vehicles (
+                        customer_id, registration_number, make, model, year, vehicle_type, odometer_km, created_at
+                    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+                    """,
+                    (customer_id, reg_no, make, model, date.today().year, vehicle_type, odometer_km, now_str),
+                )
+                vehicle_id = cur.lastrowid
+            else:
+                vehicle_id = veh["id"]
+                if odometer_km > 0:
+                    conn.execute(
+                        "UPDATE vehicles SET odometer_km = ? WHERE id = ?",
+                        (odometer_km, vehicle_id),
+                    )
+
+            job_code = generate_job_code(conn)
+            cur = conn.execute(
+                """
+                INSERT INTO service_records (
+                    job_code, vehicle_id, service_type, issue_description, status,
+                    mechanic_name, estimated_cost, final_cost, notes, intake_date, completed_date
+                ) VALUES (?, ?, ?, ?, 'Pending', 'Service Advisor', ?, 0, ?, ?, '')
+                """,
+                (
+                    job_code,
+                    vehicle_id,
+                    service_type,
+                    issue_description,
+                    estimated_cost,
+                    f"Booked online ({city})" if city else "Booked via Service Portal",
+                    preferred_date,
+                ),
+            )
+            conn.commit()
+
+            created = conn.execute(
+                """
+                SELECT s.*,
+                       v.registration_number, v.make, v.model, v.vehicle_type,
+                       c.full_name AS customer_name, c.phone AS customer_phone
+                FROM service_records s
+                JOIN vehicles v ON v.id = s.vehicle_id
+                JOIN customers c ON c.id = v.customer_id
+                WHERE s.id = ?
+                """,
+                (cur.lastrowid,),
+            ).fetchone()
+            return jsonify(dict(created)), 201
+        finally:
+            conn.close()
 
     @app.route("/api/dashboard", methods=["GET"])
     def get_dashboard():

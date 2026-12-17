@@ -4,9 +4,71 @@ const NEXT_STATUS = {
   "Completed": "Delivered",
 };
 
+const WARRANTY_PLANS = {
+  extended: [
+    { title: "Till 7th Year", desc: "Unlimited Km Protection" },
+    { title: "100% Genuine", desc: "OEM Spare Parts Covered" },
+    { title: "Transferable", desc: "Boosts Vehicle Resale Value" },
+  ],
+  anytime: [
+    { title: "Up to 10 Years", desc: "Flexible 1-Year Renewable Plan" },
+    { title: "1,25,000 Km", desc: "Covers Pre-Owned Vehicles Too" },
+    { title: "Quick Inspection", desc: "Issued After Multi-Point Check" },
+  ],
+};
+
+const MAINT_GUIDES = {
+  replacement: [
+    { name: "Engine Oil & Filter", detail: "Every 10,000 km or 12 months for smooth engine life." },
+    { name: "Air Filter Element", detail: "Cleaned at 10,000 km and replaced at 20,000 km." },
+    { name: "Spark Plugs", detail: "Inspect gap regularly; replace every 20,000–40,000 km." },
+    { name: "Brake Fluid & Pads", detail: "Replace fluid every 2 years; inspect pads each visit." },
+    { name: "Engine Coolant", detail: "Prevents overheating; flush at recommended intervals." },
+    { name: "Cabin AC Filter", detail: "Keeps airflow clean and improves AC cooling efficiency." },
+  ],
+  inspection: [
+    { name: "25-Point Brake Check", detail: "Pad thickness, rotor wear, and caliper movement." },
+    { name: "Battery & Charging", detail: "Load test, terminal cleaning, and alternator output." },
+    { name: "Suspension & Steering", detail: "Shock absorbers, tie rods, and wheel alignment." },
+    { name: "Tyres & Tread Depth", detail: "Rotation, balancing, and valve pressure check." },
+    { name: "Lights & Wipers", detail: "Headlamps, indicators, horn, and wiper blades." },
+    { name: "Underbody & Exhaust", detail: "Inspect fluid leaks, mounting bolts, and rust coating." },
+  ],
+};
+
+const CARE_SLIDES = [
+  {
+    title: "Interior Enrichment",
+    desc: "Deep leather, fabric, and dashboard conditioning to restore cabin freshness and prevent UV cracking.",
+    price: 950,
+  },
+  {
+    title: "AC Evaporator Cleaning",
+    desc: "Removes dust, mold, and odor buildup inside the cooling coil for fresher cabin airflow.",
+    price: 850,
+  },
+  {
+    title: "Paint Protection",
+    desc: "High-gloss protective sealant that shields exterior clear coat from sun fade and minor swirls.",
+    price: 1800,
+  },
+  {
+    title: "Silencer Coating",
+    desc: "Heat-resistant anti-corrosion coating for exhaust and silencer pipes during monsoon driving.",
+    price: 650,
+  },
+  {
+    title: "Rodent Repellent",
+    desc: "Protective bay treatment for engine wiring harnesses and hoses to prevent rodent damage.",
+    price: 750,
+  },
+];
+
+let careIndex = 0;
 let currentStatusFilter = "All";
 let cachedVehicles = [];
 let cachedServices = [];
+let lastEstimate = null;
 
 function escapeHtml(value) {
   return String(value ?? "")
@@ -22,7 +84,7 @@ function showToast(message, isError = false) {
   toast.className = isError ? "toast error" : "toast";
   setTimeout(() => {
     toast.classList.add("hidden");
-  }, 3200);
+  }, 3400);
 }
 
 async function apiRequest(url, options = {}) {
@@ -51,6 +113,75 @@ function statusBadgeClass(status) {
   return map[status] || "badge-scheduled";
 }
 
+function renderWarrantyTab(key) {
+  const items = WARRANTY_PLANS[key] || WARRANTY_PLANS.extended;
+  document.getElementById("warranty-cards").innerHTML = items
+    .map(
+      (item) => `
+      <div class="medallion">
+        <strong>${escapeHtml(item.title)}</strong>
+        <span>${escapeHtml(item.desc)}</span>
+      </div>
+    `
+    )
+    .join("");
+}
+
+function renderMaintGuide(key) {
+  const items = MAINT_GUIDES[key] || MAINT_GUIDES.replacement;
+  document.getElementById("maint-guide-grid").innerHTML = items
+    .map(
+      (item) => `
+      <div class="guide-item">
+        <strong>${escapeHtml(item.name)}</strong>
+        <span>${escapeHtml(item.detail)}</span>
+      </div>
+    `
+    )
+    .join("");
+}
+
+function renderCareSlide() {
+  const slide = CARE_SLIDES[careIndex];
+  document.getElementById("care-counter").textContent = `${careIndex + 1} of ${CARE_SLIDES.length}`;
+  document.getElementById("care-title").textContent = slide.title;
+  document.getElementById("care-desc").textContent = slide.desc;
+  document.getElementById("care-price").textContent = `Starts at ₹${slide.price.toLocaleString("en-IN")}`;
+}
+
+function selectCareAddon(addonName) {
+  const checkbox = Array.from(document.querySelectorAll(".est-addon")).find(
+    (cb) => cb.value === addonName
+  );
+  if (checkbox) {
+    checkbox.checked = true;
+  }
+  document.getElementById("maintenance-calculator").scrollIntoView({ behavior: "smooth" });
+  showToast(`Added ${addonName} to service estimate`);
+}
+
+async function runCostEstimate() {
+  const addons = Array.from(document.querySelectorAll(".est-addon:checked")).map((cb) => cb.value);
+  const payload = {
+    vehicle_type: document.getElementById("est-vehicle-type").value,
+    fuel_type: document.getElementById("est-fuel-type").value,
+    service_type: document.getElementById("est-service-type").value,
+    addons,
+  };
+  const res = await apiRequest("/api/estimate", {
+    method: "POST",
+    body: JSON.stringify(payload),
+  });
+  lastEstimate = { ...res, addons };
+
+  document.getElementById("res-parts").textContent = `₹${res.parts_cost.toLocaleString("en-IN")}`;
+  document.getElementById("res-labor").textContent = `₹${res.labor_cost.toLocaleString("en-IN")}`;
+  document.getElementById("res-addons").textContent = `₹${res.addon_total.toLocaleString("en-IN")}`;
+  document.getElementById("res-total").textContent = `₹${res.total_estimate.toLocaleString("en-IN")}`;
+  document.getElementById("res-checklist").textContent = `Includes: ${res.included_items.join(", ")}`;
+  document.getElementById("estimate-result").classList.remove("hidden");
+}
+
 async function loadDashboard() {
   const data = await apiRequest("/api/dashboard");
   document.getElementById("stat-customers").textContent = data.total_customers;
@@ -59,11 +190,12 @@ async function loadDashboard() {
   document.getElementById("stat-due").textContent = data.due_maintenance;
   document.getElementById("stat-revenue").textContent = `₹${Number(data.total_revenue).toLocaleString("en-IN")}`;
 
+  const order = ["Pending", "In Progress", "Completed", "Delivered"];
   const breakdown = data.status_breakdown || {};
-  const totalJobs = Object.values(breakdown).reduce((sum, n) => sum + n, 0) || 1;
-  const container = document.getElementById("status-breakdown");
-  container.innerHTML = Object.entries(breakdown)
-    .map(([status, count]) => {
+  const totalJobs = order.reduce((sum, key) => sum + (breakdown[key] || 0), 0) || 1;
+  document.getElementById("status-breakdown").innerHTML = order
+    .map((status) => {
+      const count = breakdown[status] || 0;
       const pct = Math.round((count / totalJobs) * 100);
       return `
         <div class="pipeline-item">
@@ -87,16 +219,15 @@ async function loadCustomersAndVehicles() {
   ]);
   cachedVehicles = vehicles;
 
-  const customerOptions = customers
-    .map((c) => `<option value="${c.id}">${escapeHtml(c.full_name)} (${escapeHtml(c.phone)})</option>`)
-    .join("");
-  document.getElementById("veh-customer").innerHTML = customerOptions || '<option value="">Add a customer first</option>';
+  document.getElementById("veh-customer").innerHTML =
+    customers
+      .map((c) => `<option value="${c.id}">${escapeHtml(c.full_name)} (${escapeHtml(c.phone)})</option>`)
+      .join("") || '<option value="">Add a customer first</option>';
 
-  const vehicleOptions = vehicles
-    .map((v) => `<option value="${v.id}">${escapeHtml(v.registration_number)} - ${escapeHtml(v.make)} ${escapeHtml(v.model)} (${escapeHtml(v.customer_name)})</option>`)
-    .join("");
-  document.getElementById("svc-vehicle").innerHTML = vehicleOptions || '<option value="">Register a vehicle first</option>';
-  document.getElementById("maint-vehicle").innerHTML = vehicleOptions || '<option value="">Register a vehicle first</option>';
+  document.getElementById("maint-vehicle").innerHTML =
+    vehicles
+      .map((v) => `<option value="${v.id}">${escapeHtml(v.registration_number)} - ${escapeHtml(v.make)} ${escapeHtml(v.model)}</option>`)
+      .join("") || '<option value="">Register a vehicle first</option>';
 
   const tbody = document.getElementById("vehicles-tbody");
   if (vehicles.length === 0) {
@@ -105,22 +236,22 @@ async function loadCustomersAndVehicles() {
   }
 
   tbody.innerHTML = vehicles
-    .map((v) => `
+    .map(
+      (v) => `
       <tr>
         <td><strong>${escapeHtml(v.registration_number)}</strong></td>
         <td>${escapeHtml(v.make)} ${escapeHtml(v.model)} ${v.year ? `(${v.year})` : ""}<br><span class="muted">${escapeHtml(v.vehicle_type)}</span></td>
         <td>${escapeHtml(v.customer_name)}<br><span class="muted">${escapeHtml(v.customer_phone)}</span></td>
         <td>
           <div class="actions-cell">
-            <input type="number" id="km-${v.id}" value="${v.odometer_km}" min="0" style="width: 95px; padding: 4px 6px;">
+            <input type="number" id="km-${v.id}" value="${v.odometer_km}" min="0" style="width: 90px; padding: 4px 6px;">
             <button class="btn" onclick="updateOdometer(${v.id})">Save</button>
           </div>
         </td>
-        <td>
-          <button class="btn" onclick="openVehicleHistory(${v.id})">View History</button>
-        </td>
+        <td><button class="btn" onclick="openVehicleHistory(${v.id})">View History</button></td>
       </tr>
-    `)
+    `
+    )
     .join("");
 }
 
@@ -153,8 +284,8 @@ async function loadServices() {
             <span class="muted">${escapeHtml(s.customer_name)} &middot; ${escapeHtml(s.customer_phone)}</span>
           </td>
           <td><strong>${escapeHtml(s.service_type)}</strong><br><span class="muted">${escapeHtml(s.issue_description)}</span></td>
-          <td>${escapeHtml(s.mechanic_name || "Unassigned")}</td>
-          <td>Est: ₹${s.estimated_cost}<br><strong>Final: ₹${s.final_cost}</strong></td>
+          <td>${escapeHtml(s.mechanic_name || "Service Advisor")}</td>
+          <td>Est: &#8377;${s.estimated_cost}<br><strong>Final: &#8377;${s.final_cost}</strong></td>
           <td><span class="badge ${statusBadgeClass(s.status)}">${escapeHtml(s.status)}</span></td>
           <td>
             <div class="actions-cell">
@@ -179,7 +310,8 @@ async function loadMaintenance() {
   }
 
   tbody.innerHTML = items
-    .map((m) => `
+    .map(
+      (m) => `
       <tr>
         <td><strong>${escapeHtml(m.registration_number)}</strong><br><span class="muted">${escapeHtml(m.make)} ${escapeHtml(m.model)} (${m.odometer_km} km)</span></td>
         <td><strong>${escapeHtml(m.task_name)}</strong><br><span class="muted">${escapeHtml(m.notes)}</span></td>
@@ -192,7 +324,8 @@ async function loadMaintenance() {
           </div>
         </td>
       </tr>
-    `)
+    `
+    )
     .join("");
 }
 
@@ -289,7 +422,7 @@ function openEditService(id) {
     `Edit ${s.job_code}`,
     `
       <form id="edit-service-form" class="stack-form">
-        <div class="form-group">
+        <div class="line-field">
           <label>Status</label>
           <select id="edit-status">
             ${["Pending", "In Progress", "Completed", "Delivered"]
@@ -297,25 +430,25 @@ function openEditService(id) {
               .join("")}
           </select>
         </div>
-        <div class="form-group">
+        <div class="line-field">
           <label>Mechanic Name</label>
           <input type="text" id="edit-mechanic" value="${escapeHtml(s.mechanic_name)}">
         </div>
         <div class="inline-two">
-          <div class="form-group">
+          <div class="line-field">
             <label>Estimated Cost (₹)</label>
             <input type="number" id="edit-est" min="0" value="${s.estimated_cost}">
           </div>
-          <div class="form-group">
+          <div class="line-field">
             <label>Final Cost (₹)</label>
             <input type="number" id="edit-final" min="0" value="${s.final_cost}">
           </div>
         </div>
-        <div class="form-group">
+        <div class="line-field">
           <label>Service Notes</label>
           <textarea id="edit-notes" rows="3">${escapeHtml(s.notes)}</textarea>
         </div>
-        <button type="submit" class="btn btn-primary">Save Changes</button>
+        <button type="submit" class="btn-pill-red">SAVE CHANGES</button>
       </form>
     `
   );
@@ -365,7 +498,7 @@ function openReceipt(id) {
         <div class="receipt-row"><strong>Final Amount:</strong><strong>₹${s.final_cost}</strong></div>
       </div>
       <div style="margin-top: 12px;" class="no-print">
-        <button class="btn btn-primary" onclick="window.print()">Print Receipt</button>
+        <button class="btn-pill-red" onclick="window.print()">PRINT RECEIPT</button>
       </div>
     `
   );
@@ -398,8 +531,98 @@ async function openVehicleHistory(vehicleId) {
 }
 
 document.addEventListener("DOMContentLoaded", () => {
+  const todayStr = new Date().toISOString().split("T")[0];
+  document.getElementById("maint-date").value = todayStr;
+  document.getElementById("book-date").value = todayStr;
   document.getElementById("close-modal").addEventListener("click", closeModal);
-  document.getElementById("maint-date").value = new Date().toISOString().split("T")[0];
+
+  renderWarrantyTab("extended");
+  renderMaintGuide("replacement");
+  renderCareSlide();
+
+  document.querySelectorAll("[data-warranty]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      document.querySelectorAll("[data-warranty]").forEach((b) => b.classList.remove("active"));
+      btn.classList.add("active");
+      renderWarrantyTab(btn.dataset.warranty);
+    });
+  });
+
+  document.querySelectorAll("[data-maint-guide]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      document.querySelectorAll("[data-maint-guide]").forEach((b) => b.classList.remove("active"));
+      btn.classList.add("active");
+      renderMaintGuide(btn.dataset.maintGuide);
+    });
+  });
+
+  document.getElementById("care-prev").addEventListener("click", () => {
+    careIndex = (careIndex - 1 + CARE_SLIDES.length) % CARE_SLIDES.length;
+    renderCareSlide();
+  });
+
+  document.getElementById("care-next").addEventListener("click", () => {
+    careIndex = (careIndex + 1) % CARE_SLIDES.length;
+    renderCareSlide();
+  });
+
+  document.getElementById("care-add-btn").addEventListener("click", () => {
+    selectCareAddon(CARE_SLIDES[careIndex].title);
+  });
+
+  document.getElementById("estimate-form").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    try {
+      await runCostEstimate();
+    } catch (err) {
+      showToast(err.message, true);
+    }
+  });
+
+  document.getElementById("apply-estimate-btn").addEventListener("click", () => {
+    if (!lastEstimate) return;
+    document.getElementById("book-vtype").value = lastEstimate.vehicle_type;
+    document.getElementById("book-service-type").value = lastEstimate.service_type;
+    document.getElementById("book-est").value = lastEstimate.total_estimate;
+    if (lastEstimate.addons && lastEstimate.addons.length > 0) {
+      document.getElementById("book-issue").value = `Includes: ${lastEstimate.addons.join(", ")}`;
+    }
+    document.getElementById("book-service").scrollIntoView({ behavior: "smooth" });
+    showToast("Estimate applied to booking form");
+  });
+
+  document.getElementById("book-service-form").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    try {
+      const addons = lastEstimate ? lastEstimate.addons : [];
+      const created = await apiRequest("/api/book-service", {
+        method: "POST",
+        body: JSON.stringify({
+          customer_name: document.getElementById("book-name").value,
+          phone: document.getElementById("book-phone").value,
+          email: document.getElementById("book-email").value,
+          city: document.getElementById("book-city").value,
+          make: document.getElementById("book-make").value,
+          model: document.getElementById("book-model").value,
+          registration_number: document.getElementById("book-reg").value,
+          vehicle_type: document.getElementById("book-vtype").value,
+          service_type: document.getElementById("book-service-type").value,
+          preferred_date: document.getElementById("book-date").value,
+          odometer_km: Number(document.getElementById("book-km").value || 0),
+          estimated_cost: Number(document.getElementById("book-est").value || 0),
+          issue_description: document.getElementById("book-issue").value,
+          addons,
+        }),
+      });
+      e.target.reset();
+      document.getElementById("book-make").value = "Honda";
+      document.getElementById("book-date").value = todayStr;
+      showToast(`Service booked! Job ID: ${created.job_code}`);
+      await refreshAll();
+    } catch (err) {
+      showToast(err.message, true);
+    }
+  });
 
   document.querySelectorAll(".tab-btn").forEach((btn) => {
     btn.addEventListener("click", () => {
@@ -423,29 +646,6 @@ document.addEventListener("DOMContentLoaded", () => {
     loadServices();
   });
 
-  document.getElementById("new-service-form").addEventListener("submit", async (e) => {
-    e.preventDefault();
-    try {
-      await apiRequest("/api/services", {
-        method: "POST",
-        body: JSON.stringify({
-          vehicle_id: Number(document.getElementById("svc-vehicle").value),
-          service_type: document.getElementById("svc-type").value,
-          mechanic_name: document.getElementById("svc-mechanic").value,
-          estimated_cost: Number(document.getElementById("svc-est-cost").value || 0),
-          issue_description: document.getElementById("svc-issue").value,
-          notes: document.getElementById("svc-notes").value,
-        }),
-      });
-      e.target.reset();
-      showToast("Service record created");
-      await refreshAll();
-      document.querySelector('[data-tab="services-tab"]').click();
-    } catch (err) {
-      showToast(err.message, true);
-    }
-  });
-
   document.getElementById("maintenance-form").addEventListener("submit", async (e) => {
     e.preventDefault();
     try {
@@ -460,6 +660,7 @@ document.addEventListener("DOMContentLoaded", () => {
         }),
       });
       e.target.reset();
+      document.getElementById("maint-date").value = todayStr;
       showToast("Maintenance schedule added");
       await refreshAll();
     } catch (err) {

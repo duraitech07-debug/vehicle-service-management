@@ -9,6 +9,88 @@ DEFAULT_DB_PATH = os.path.join(BASE_DIR, "vehicle_service.db")
 
 SERVICE_STATUSES = ("Pending", "In Progress", "Completed", "Delivered")
 
+# Standard service cost table by service package and vehicle type
+BASE_SERVICE_PRICES = {
+    "Periodic Maintenance": {
+        "Motorcycle": {"parts": 650, "labor": 450, "items": ["Engine Oil", "Air Filter", "Spark Plug Check", "Chain Lubrication"]},
+        "Car": {"parts": 2200, "labor": 1100, "items": ["Synthetic Engine Oil", "Oil Filter", "Air Filter", "25-Point Inspection"]},
+        "SUV": {"parts": 3100, "labor": 1400, "items": ["Synthetic Engine Oil", "Oil & Air Filters", "Coolant Top-Up", "Brake Inspection"]},
+        "Commercial": {"parts": 3400, "labor": 1600, "items": ["Heavy-Duty Engine Oil", "Fuel & Oil Filters", "Suspension Check"]},
+    },
+    "20,000 km Major Service": {
+        "Motorcycle": {"parts": 1200, "labor": 700, "items": ["Oil & Filter", "Spark Plug", "Brake Shoe Check", "Clutch Cable"]},
+        "Car": {"parts": 4100, "labor": 1800, "items": ["Synthetic Oil", "All Filters", "Brake Fluid", "Wheel Alignment", "Spark Plugs"]},
+        "SUV": {"parts": 5400, "labor": 2200, "items": ["Synthetic Oil", "All Filters", "Brake & Coolant Flush", "Wheel Balancing"]},
+        "Commercial": {"parts": 6000, "labor": 2500, "items": ["Oil & Filters", "Brake Overhaul", "Transmission Oil Check"]},
+    },
+    "General Service": {
+        "Motorcycle": {"parts": 450, "labor": 400, "items": ["Engine Oil Top-Up", "Wash & Polish", "Battery Check"]},
+        "Car": {"parts": 1200, "labor": 850, "items": ["Fluid Top-Up", "Wash & Vacuum", "Battery & Tire Check"]},
+        "SUV": {"parts": 1600, "labor": 1000, "items": ["Fluid Top-Up", "Underbody Wash", "Battery & Tire Check"]},
+        "Commercial": {"parts": 1900, "labor": 1200, "items": ["Fluid Top-Up", "Safety Lights & Brake Check"]},
+    },
+    "AC Service": {
+        "Motorcycle": {"parts": 0, "labor": 500, "items": ["Electrical & Cooling Fan Check"]},
+        "Car": {"parts": 1600, "labor": 900, "items": ["AC Gas Refill", "Condenser Cleaning", "Cabin Filter"]},
+        "SUV": {"parts": 2100, "labor": 1100, "items": ["Dual-Zone AC Refill", "Evaporator Cleaning", "Cabin Filter"]},
+        "Commercial": {"parts": 2200, "labor": 1200, "items": ["AC Gas Refill", "Blower & Filter Cleaning"]},
+    },
+    "Brake & Clutch Repair": {
+        "Motorcycle": {"parts": 750, "labor": 450, "items": ["Brake Pads", "Cable Adjustment", "Drum Cleaning"]},
+        "Car": {"parts": 2400, "labor": 1200, "items": ["Front Brake Pads", "Brake Fluid Bleed", "Caliper Greasing"]},
+        "SUV": {"parts": 3200, "labor": 1500, "items": ["Heavy-Duty Brake Pads", "Rotor Check", "Brake Fluid Bleed"]},
+        "Commercial": {"parts": 3800, "labor": 1700, "items": ["Brake Lining", "Clutch Plate Inspection"]},
+    },
+}
+
+FUEL_SURCHARGE = {
+    "Petrol": 0,
+    "Diesel": 450,
+    "CNG": 350,
+    "Electric": -300,
+}
+
+VALUE_ADDED_CARE = {
+    "Interior Enrichment": 950,
+    "AC Evaporator Cleaning": 850,
+    "Paint Protection": 1800,
+    "Silencer Coating": 650,
+    "Rodent Repellent": 750,
+    "RSA Basic (1 Year)": 1912,
+    "RSA Plus (1 Year)": 2282,
+}
+
+
+def calculate_service_estimate(vehicle_type, fuel_type, service_type, addons=None):
+    """Calculate itemized maintenance cost estimate from service type, vehicle, and add-ons."""
+    v_type = vehicle_type if vehicle_type in ("Car", "Motorcycle", "SUV", "Commercial") else "Car"
+    pkg_map = BASE_SERVICE_PRICES.get(service_type, BASE_SERVICE_PRICES["Periodic Maintenance"])
+    pkg = pkg_map.get(v_type, pkg_map["Car"])
+
+    parts_cost = max(0, int(pkg["parts"]) + int(FUEL_SURCHARGE.get(fuel_type, 0)))
+    labor_cost = int(pkg["labor"])
+    selected_addons = []
+    addon_total = 0
+
+    for name in (addons or []):
+        if name in VALUE_ADDED_CARE:
+            price = VALUE_ADDED_CARE[name]
+            selected_addons.append({"name": name, "price": price})
+            addon_total += price
+
+    total = parts_cost + labor_cost + addon_total
+    return {
+        "vehicle_type": v_type,
+        "fuel_type": fuel_type,
+        "service_type": service_type,
+        "parts_cost": parts_cost,
+        "labor_cost": labor_cost,
+        "addon_total": addon_total,
+        "total_estimate": total,
+        "included_items": list(pkg["items"]),
+        "selected_addons": selected_addons,
+    }
+
 
 def get_connection(db_path=DEFAULT_DB_PATH):
     """Open a SQLite database connection with row dictionary access."""
@@ -110,9 +192,9 @@ def seed_sample_data(conn):
         ) VALUES (?, ?, ?, ?, ?, ?, ?, ?)
         """,
         [
-            (1, "TN60AB4521", "Hyundai", "i20", 2021, "Car", 34200, now_str),
+            (1, "TN60AB4521", "Honda", "City ZX", 2022, "Car", 34200, now_str),
             (2, "TN58CK8810", "Honda", "Activa 6G", 2022, "Motorcycle", 14800, now_str),
-            (3, "TN60PQ1904", "Tata", "Nexon", 2023, "SUV", 22500, now_str),
+            (3, "TN60PQ1904", "Honda", "Elevate", 2023, "SUV", 22500, now_str),
         ],
     )
 
@@ -126,23 +208,23 @@ def seed_sample_data(conn):
         [
             (
                 "JOB-101", 1, "Periodic Maintenance",
-                "Engine oil change, air filter replacement, and brake check.",
-                "In Progress", "Suresh", 3800, 0,
-                "Oil drained; checking brake pads.",
+                "Engine oil change, air filter replacement, and 25-point brake check.",
+                "In Progress", "Suresh", 3300, 0,
+                "Synthetic oil drained; checking front brake pads.",
                 (today - timedelta(days=1)).isoformat(), "",
             ),
             (
                 "JOB-102", 2, "General Service",
-                "Cold start issue, chain cleaning, and battery check.",
-                "Pending", "Vignesh", 1200, 0,
-                "Waiting for mechanic bay.",
+                "Cold start issue, chain lubrication, and battery voltage check.",
+                "Pending", "Vignesh", 850, 0,
+                "Assigned to Express Service Bay.",
                 today.isoformat(), "",
             ),
             (
                 "JOB-103", 3, "AC Service",
-                "Low cooling in cabin and AC filter cleaning.",
-                "Completed", "Suresh", 2500, 2450,
-                "Refrigerant refilled and tested.",
+                "Low cooling in cabin and AC evaporator cleaning.",
+                "Completed", "Suresh", 3200, 3150,
+                "Refrigerant refilled and cabin filter replaced.",
                 (today - timedelta(days=2)).isoformat(), today.isoformat(),
             ),
         ],
@@ -159,7 +241,7 @@ def seed_sample_data(conn):
                 1, "Wheel Alignment & Balancing",
                 (today - timedelta(days=2)).isoformat(), 34000,
                 "Scheduled", (today - timedelta(days=180)).isoformat(),
-                "Due every 10,000 km or 6 months.",
+                "Recommended every 10,000 km or 6 months.",
             ),
             (
                 2, "Engine Oil & Spark Plug Check",
